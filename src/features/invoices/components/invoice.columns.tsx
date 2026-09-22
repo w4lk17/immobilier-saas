@@ -22,7 +22,7 @@ import {
 	AlertDialogHeader,
 	AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { MoreVertical, Edit3, Trash2, Eye, BookXIcon } from "lucide-react";
+import { MoreVertical, Edit3, Trash2, Eye } from "lucide-react";
 import Link from "next/link";
 import { useDeleteInvoice } from '../hooks/useInvoices.hooks';
 import { formatCurrency } from "@/lib/utils";
@@ -45,7 +45,6 @@ function InvoiceActions({ row, table }: { row: Row<InvoiceWithRelations>, table:
 
 	const canEdit = user && hasPermission(user.role, Permission.INVOICES_UPDATE);
 	const canDelete = user && hasPermission(user.role, Permission.INVOICES_DELETE);
-	const canCancel = user && hasPermission(user.role, Permission.INVOICES_CANCEL);
 
 	const handleDelete = () => {
 		deleteInvoice(invoice.id);
@@ -53,11 +52,6 @@ function InvoiceActions({ row, table }: { row: Row<InvoiceWithRelations>, table:
 		setIsAlertOpen(false);
 	}
 
-	const handleCancel = () => {
-		// cancelInvoice(invoice.id);
-		setIsDropdownOpen(false); // close dropdown after deletion
-		setIsAlertOpen(false);
-	}
 
 	const openViewModal = () => {
 		table?.options?.meta?.viewDetails?.(invoice);
@@ -105,19 +99,6 @@ function InvoiceActions({ row, table }: { row: Row<InvoiceWithRelations>, table:
 						</DropdownMenuItem>
 					)}
 
-					{/* "Annuler" : CANCEL, PAID , + permission */}
-					{(invoice.status === InvoiceStatus.PENDING || invoice.status === InvoiceStatus.PAID) && canCancel && (
-						<DropdownMenuItem
-							className="text-destructive focus:text-destructive focus:bg-destructive/10 flex items-center w-full cursor-pointer"
-							onClick={() => {
-								setIsAlertOpen(true);
-								setIsDropdownOpen(false);
-							}}
-						>
-							<BookXIcon className="mr-2 h-4 w-4" /> Annuler
-						</DropdownMenuItem>
-					)}
-
 					{/* "Supprimer" : PENDING */}
 					{(invoice.status === InvoiceStatus.PENDING) && canDelete && (
 						<DropdownMenuItem
@@ -132,44 +113,26 @@ function InvoiceActions({ row, table }: { row: Row<InvoiceWithRelations>, table:
 					)}
 				</DropdownMenuContent>
 			</DropdownMenu>
-			{/* DELETE/CANCELED ALERT DIALOG */}
+			{/* DELETE ALERT DIALOG */}
 			<AlertDialog open={isAlertOpen} onOpenChange={setIsAlertOpen}>
 				<AlertDialogContent>
 					<AlertDialogHeader>
-						<AlertDialogTitle>
-							{(invoice.status === InvoiceStatus.PENDING || invoice.status === InvoiceStatus.PAID)
-								? "Annulation de la facture"
-								: "Suppression de la facture"}
-						</AlertDialogTitle>
+						<AlertDialogTitle>Suppression de la facture</AlertDialogTitle>
 						<AlertDialogDescription>
-							{(invoice.status === InvoiceStatus.PENDING || invoice.status === InvoiceStatus.PAID) ? (
-								<>Confirmer l&apos;annulation de la facture <span className="text-sm font-bold">({invoice.invoiceNumber})</span>.</>
-							) : (
-								<>Confirmer la suppression de la facture <span className="text-sm font-bold">({invoice.invoiceNumber})</span>.</>
-							)}
+							Confirmer la suppression de la facture <span className="text-sm font-bold">({invoice.invoiceNumber})</span>.
 						</AlertDialogDescription>
 					</AlertDialogHeader>
 					<span className="text-destructive text-sm italic">
-						{(invoice.status === InvoiceStatus.PENDING || invoice.status === InvoiceStatus.PAID)
-							? "Cette action est irréversible et annulera définitivement cette facture."
-							: "Cette action est irréversible et supprimera définitivement cette facture et ses paiements associés."}
+						Cette action est irréversible et supprimera définitivement cette facture et ses paiements associés.
 					</span>
 					<AlertDialogFooter>
 						<AlertDialogCancel>Annuler</AlertDialogCancel>
 						<AlertDialogAction
-							onClick={
-								(invoice.status === InvoiceStatus.PENDING || invoice.status === InvoiceStatus.PAID)
-									? handleCancel
-									: handleDelete
-							}
+							onClick={handleDelete}
 							className={buttonVariants({ variant: "destructive" })}
 							disabled={isPending}
 						>
-							{isPending
-								? (invoice.status === InvoiceStatus.PENDING || invoice.status === InvoiceStatus.PAID
-									? "Arrêt en cours..."
-									: "Suppression...")
-								: "Confirmer"}
+							{isPending ? "Suppression..." : "Confirmer"}
 						</AlertDialogAction>
 					</AlertDialogFooter>
 				</AlertDialogContent>
@@ -212,7 +175,7 @@ export const invoiceColumns: ColumnDef<InvoiceWithRelations>[] = [
 		enableSorting: false,
 	},
 	{
-		accessorKey: "amount",
+		accessorKey: "amountDue",
 		header: ({ column }) => <DataTableColumnHeader column={column} title="Montant" />,
 		cell: ({ row }) => {
 			const raw = row.original.amountDue;
@@ -274,7 +237,6 @@ export const invoiceColumns: ColumnDef<InvoiceWithRelations>[] = [
 			else if (status === InvoiceStatus.PARTIAL) variant = "default";
 			else if (status === InvoiceStatus.OVERDUE) variant = "destructive";
 			else if (status === InvoiceStatus.PENDING) variant = "warning";
-			else if (status === InvoiceStatus.CANCELLED) variant = "outline";
 
 			return <Badge variant={variant}>{label}</Badge>;
 		},

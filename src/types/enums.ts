@@ -61,15 +61,18 @@ export enum SubscriptionStatus {
 	TRIAL = 'TRIAL',
 	ACTIVE = 'ACTIVE',
 	PAST_DUE = 'PAST_DUE',
-	CANCELED = 'CANCELED'
+	PAUSED = 'PAUSED',
+	CANCELED = 'CANCELED',
+	EXPIRED = 'EXPIRED',
 }
 
 export enum InvoiceType {
 	RENT = 'RENT',
-	CHARGE = 'CHARGE',
 	DEPOSIT = 'DEPOSIT',
-	ADVANCE = 'ADVANCE',
+	CHARGES = 'CHARGES',
 	PENALTY = 'PENALTY',
+	ADVANCE = 'ADVANCE',
+	SUBSCRIPTION = 'SUBSCRIPTION',
 }
 
 export enum InvoiceStatus {
@@ -77,19 +80,68 @@ export enum InvoiceStatus {
 	PAID = 'PAID',
 	PARTIAL = 'PARTIAL',
 	OVERDUE = 'OVERDUE',
-	CANCELLED = 'CANCELLED',
 }
 
 export enum PaymentProvider {
-	STRIPE = 'STRIPE',
-	MOBILE_MONEY = 'MOBILE_MONEY',
+	MOCK = 'MOCK',
+	CINETPAY = 'CINETPAY',
+	PI_SPI = 'PI_SPI',
 }
 
 export enum PaymentTransactionStatus {
 	PENDING = 'PENDING',
+	PROCESSING = 'PROCESSING',
 	SUCCESS = 'SUCCESS',
 	FAILED = 'FAILED',
+	CANCELLED = 'CANCELLED',
+	EXPIRED = 'EXPIRED',
 	REFUNDED = 'REFUNDED',
+	PARTIALLY_REFUNDED = 'PARTIALLY_REFUNDED',
+}
+
+export enum PaymentMethodType {
+	MOBILE_MONEY = 'MOBILE_MONEY',
+	CARD = 'CARD',
+	PI_SPI = 'PI_SPI',
+	BANK_TRANSFER = 'BANK_TRANSFER',
+	QR_CODE = 'QR_CODE',
+}
+
+export enum PaymentOperator {
+	TMONEY = 'TMONEY',
+	FLOOZ = 'FLOOZ',
+	ORANGE_MONEY = 'ORANGE_MONEY',
+	MTN_MONEY = 'MTN_MONEY',
+	WAVE = 'WAVE',
+	OTHER = 'OTHER',
+}
+
+export enum PaymentAccountOwnerType {
+	HOFETI = 'HOFETI',
+	ORGANIZATION = 'ORGANIZATION',
+}
+
+export enum PaymentDestinationType {
+	MOBILE_MONEY = 'MOBILE_MONEY',
+	BANK_ACCOUNT = 'BANK_ACCOUNT',
+	PI_SPI = 'PI_SPI',
+}
+
+export enum BillingInterval {
+	MONTHLY = 'MONTHLY',
+	YEARLY = 'YEARLY',
+}
+
+export enum SubscriptionEventType {
+	CREATED = 'CREATED',
+	ACTIVATED = 'ACTIVATED',
+	RENEWED = 'RENEWED',
+	UPGRADED = 'UPGRADED',
+	DOWNGRADED = 'DOWNGRADED',
+	PAYMENT_FAILED = 'PAYMENT_FAILED',
+	CANCEL_REQUESTED = 'CANCEL_REQUESTED',
+	CANCELED = 'CANCELED',
+	EXPIRED = 'EXPIRED',
 }
 
 export enum ExpenseType {
@@ -107,6 +159,16 @@ export enum ExpenseStatus {
 	CANCELLED = 'CANCELLED',
 }
 
+export enum NotificationType {
+	INVOICE_GENERATED = 'INVOICE_GENERATED',
+	INVOICE_PAID = 'INVOICE_PAID',
+	INVOICE_OVERDUE = 'INVOICE_OVERDUE',
+	INVOICE_EXPIRED = 'INVOICE_EXPIRED',
+	INVOICE_CANCELLED = 'INVOICE_CANCELLED',
+	INVOICE_SENT = 'INVOICE_SENT',
+	WELCOME = 'WELCOME',
+	SYSTEM = 'SYSTEM',
+}
 
 export enum EmploymentType {
 	CDI = 'CDI',

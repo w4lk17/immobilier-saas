@@ -1,35 +1,89 @@
 import {
-	UserRole,
-	PropertyType,
-	PropertyStatus,
+	BillingInterval,
 	ContractStatus,
 	EmploymentType,
-	ExpenseType,
 	ExpenseStatus,
+	ExpenseType,
+	InvoiceStatus,
+	InvoiceType,
 	LeaseType,
-	RentalType,
-	RentalStatus,
+	PaymentAccountOwnerType,
+	PaymentDestinationType,
+	PaymentMethodType,
+	PaymentOperator,
 	PaymentProvider,
 	PaymentTransactionStatus,
+	PropertyStatus,
+	PropertyType,
+	RentalStatus,
+	RentalType,
+	SubscriptionEventType,
 	SubscriptionStatus,
-	InvoiceType,
-	InvoiceStatus,
+	UserRole,
 } from './enums';
 
+export type MoneyValue = number | string;
+export type DateValue = Date | string;
+export type JsonObject = Record<string, unknown>;
 
 // ==========================================
-// SAAS CORE TYPES
+// SAAS / BILLING CORE
 // ==========================================
+
+export interface PlanPrice {
+	id: number;
+	planId: number;
+	amount: MoneyValue;
+	currency: string;
+	interval: BillingInterval;
+	active: boolean;
+	createdAt?: DateValue;
+	updatedAt?: DateValue;
+}
+
+export interface PlanFeature {
+	id: number;
+	planId: number;
+	code: string;
+	value?: unknown;
+}
 
 export interface Plan {
 	id: number;
 	name: string;
 	slug: string;
-	price: number;
 	maxContracts: number;
 	maxUsers: number;
 	hasAutoInvoice: boolean;
 	hasSms: boolean;
+	prices?: PlanPrice[];
+	features?: PlanFeature[];
+}
+
+export interface Subscription {
+	id: number;
+	organizationId: number;
+	planPriceId: number;
+	status: SubscriptionStatus;
+	trialEndsAt: DateValue | null;
+	currentPeriodStart: DateValue;
+	currentPeriodEnd: DateValue;
+	cancelAtPeriodEnd: boolean;
+	canceledAt: DateValue | null;
+	createdAt: DateValue;
+	updatedAt: DateValue;
+	planPrice?: PlanPrice & { plan?: Plan };
+	invoices?: Invoice[];
+}
+
+export interface SubscriptionEvent {
+	id: number;
+	subscriptionId: number;
+	type: SubscriptionEventType;
+	fromPlanId: number | null;
+	toPlanId: number | null;
+	metadata?: unknown;
+	createdAt: DateValue;
 }
 
 export interface Organization {
@@ -38,15 +92,22 @@ export interface Organization {
 	email: string;
 	phone: string | null;
 	isEmailVerified: boolean;
+	emailVerifyToken?: string | null;
 	isPhoneVerified: boolean;
-	subscriptionStatus: SubscriptionStatus;
-	trialEndsAt: Date | string | null;
-	subscriptionEndsAt: Date | string | null;
-	createdAt: Date | string;
-	updatedAt: Date | string;
-
-	plan?: Plan;
+	phoneVerifyCode?: string | null;
+	createdAt: DateValue;
+	updatedAt: DateValue;
 	users?: User[];
+	properties?: Property[];
+	contracts?: Contract[];
+	invoices?: Invoice[];
+	subscriptions?: Subscription[];
+	paymentAccounts?: PaymentDestinationAccount[];
+	// Compatibilité avec d'anciens payloads enrichis côté API/UI.
+	plan?: Plan;
+	subscriptionStatus?: SubscriptionStatus;
+	trialEndsAt?: DateValue | null;
+	subscriptionEndsAt?: DateValue | null;
 }
 
 // ==========================================
@@ -56,40 +117,46 @@ export interface Organization {
 export interface Owner {
 	id: number;
 	userId: number;
-	user?: User; // Relation
+	user?: User;
+	contracts?: Contract[];
+	properties?: Property[];
 }
 
 export interface Manager {
 	id: number;
 	userId: number;
 	position: string;
-	hireDate: string | Date;
-	terminationDate?: string | Date | null;
+	hireDate: DateValue;
+	terminationDate?: DateValue | null;
 	employmentType: EmploymentType;
-	user?: User; // Relation
+	user?: User;
 }
 
 export interface Tenant {
 	id: number;
 	userId: number;
 	oldAddress?: string | null;
-	user?: User; // Relation
+	user?: User;
+	contracts?: Contract[];
+	invoices?: Invoice[];
 }
 
 // ==========================================
-// MAIN USER TYPE
+// USER TYPES
 // ==========================================
 
 export interface User {
 	id: number;
 	email: string;
+	password?: string;
 	role: UserRole;
 	organizationId: number;
 	firstName: string | null;
 	lastName: string | null;
 	phoneNumber: string | null;
+	isPhoneVerified?: boolean;
 	civility: string | null;
-	dateOfBirth: Date | string | null;
+	dateOfBirth: DateValue | null;
 	address: string | null;
 	pictureUrl: string | null;
 	workPlace: string | null;
@@ -97,25 +164,21 @@ export interface User {
 	identityDocumentNumber: string | null;
 	identityDocumentType: string | null;
 	identityDeliveryCity: string | null;
-	identityDeliveryDate: Date | string | null;
-	identityExpiryDate: Date | string | null;
+	identityDeliveryDate: DateValue | null;
+	identityExpiryDate: DateValue | null;
 	pacLastName: string | null;
 	pacFirstName: string | null;
 	pacPhoneNumber: string | null;
 	isActive: boolean;
-	createdAt: Date | string;
-	updatedAt: Date | string;
-
-	// Relations optionnelles (renvoyées par /users/me par exemple)
+	createdAt: DateValue;
+	updatedAt: DateValue;
 	organization?: Organization;
 	ownerProfile?: Owner | null;
 	managerProfile?: Manager | null;
 	tenantProfile?: Tenant | null;
 }
 
-// Type spécifique pour l'utilisateur courant (retour de GET /users/me)
 export interface CurrentUser extends User {
-	// On s'assure que les profils sont présents même si null
 	organization: Organization;
 	ownerProfile: Owner | null;
 	managerProfile: Manager | null;
@@ -123,7 +186,7 @@ export interface CurrentUser extends User {
 }
 
 // ==========================================
-// MAIN ENTITY TYPES
+// REAL ESTATE
 // ==========================================
 
 export interface Property {
@@ -134,22 +197,19 @@ export interface Property {
 	address: string;
 	description: string | null;
 	type: PropertyType;
-	propertyValue: number | null;
-	status: PropertyStatus;
+	propertyValue: MoneyValue | null;
 	rentalUnits: number;
-
+	status: PropertyStatus;
 	isForSale: boolean;
 	nLot: number | null;
 	lot: number | null;
 	landTitle: string | null;
-	surface: number | null;
+	surface: MoneyValue | null;
 	name: string | null;
-	city: string;
-	neighborhood: string;
-	createdAt: Date | string;
-	updatedAt: Date | string;
-
-	// Relations
+	city: string | null;
+	neighborhood: string | null;
+	createdAt: DateValue;
+	updatedAt: DateValue;
 	owner?: Owner | null;
 	manager?: Manager | null;
 	rentals?: Rental[];
@@ -162,14 +222,12 @@ export interface Rental {
 	type: RentalType;
 	status: RentalStatus;
 	roomCount: number;
-	rentalValue: number;
-	charges: number;
-	surface: number | null;
+	surface: MoneyValue;
 	isFurnished: boolean;
-	createdAt: Date | string;
-	updatedAt: Date | string;
-
-	// Relations
+	rentalValue: MoneyValue;
+	charges: MoneyValue;
+	createdAt: DateValue;
+	updatedAt: DateValue;
 	property?: Property;
 	contracts?: Contract[];
 	expenses?: Expense[];
@@ -178,7 +236,7 @@ export interface Rental {
 export interface Contract {
 	id: number;
 	organizationId: number;
-	reference: string;
+	reference: string | null;
 	ownerId: number;
 	propertyId: number;
 	rentalId: number;
@@ -186,23 +244,21 @@ export interface Contract {
 	managerId: number | null;
 	rentDeposit: number;
 	rentAdvance: number;
-	startDate: Date | string;
-	endDate: Date | string | null;
-	dayAddToPaymentDay: number;
 	paymentStartAfter: number;
-	rentAmount: number;
-	chargesAmount: number;
-	depositAmount: number;
-	advanceAmount: number;
+	dayAddToPaymentDay: number;
+	rentAmount: MoneyValue;
+	chargesAmount: MoneyValue;
+	depositAmount: MoneyValue;
+	advanceAmount: MoneyValue;
 	leaseType: LeaseType;
 	status: ContractStatus;
-	pdfUrl: string;
-	createdAt: Date | string;
-	updatedAt: Date | string;
+	pdfUrl: string | null;
+	startDate: DateValue;
+	endDate: DateValue | null;
+	createdAt: DateValue;
+	updatedAt: DateValue;
 	designation?: string | null;
 	address?: string | null;
-
-	// Relations
 	owner?: Owner;
 	property?: Property;
 	rental?: Rental;
@@ -211,72 +267,134 @@ export interface Contract {
 	invoices?: Invoice[];
 }
 
+// ==========================================
+// INVOICES / PAYMENTS
+// ==========================================
+
 export interface Invoice {
 	id: number;
 	organizationId: number;
 	invoiceNumber: string;
-	contractId: number;
-	tenantId: number;
-	amountDue: number;
-	paidAmount: number;
+	contractId: number | null;
+	tenantId: number | null;
+	subscriptionId: number | null;
+	amountDue: MoneyValue;
+	paidAmount: MoneyValue;
 	type: InvoiceType;
 	status: InvoiceStatus;
-	dueDate: Date | string;
-	paidDate: Date | string | null;
-	createdAt: Date | string;
-	updatedAt: Date | string;
-
-	// Relations
-	contract?: Contract;
-	tenant?: Tenant;
+	dueDate: DateValue;
+	paidDate: DateValue | null;
+	createdAt: DateValue;
+	updatedAt: DateValue;
+	contract?: Contract | null;
+	tenant?: Tenant | null;
+	subscription?: Subscription | null;
 	transactions?: PaymentTransaction[];
+	lines?: InvoiceLine[];
 }
 
 export interface PaymentTransaction {
 	id: number;
 	invoiceId: number;
+	reference: string;
+	idempotencyKey: string | null;
 	provider: PaymentProvider;
+	method: PaymentMethodType;
+	operator: PaymentOperator | null;
 	providerRef: string | null;
-	amount: number;
+	payerTenantId: number | null;
+	payerOrganizationId: number | null;
+	beneficiaryOrganizationId: number | null;
+	destinationAccountId: number | null;
+	amount: MoneyValue;
+	currency: string;
 	status: PaymentTransactionStatus;
-	rawPayload: any | null;
-	createdAt: Date | string;
-	updatedAt: Date | string;
-
+	checkoutUrl: string | null;
+	failureCode: string | null;
+	failureMessage: string | null;
+	providerPayload: unknown | null;
+	metadata: unknown | null;
+	initiatedByUserId: number | null;
+	initiatedAt: DateValue;
+	processingAt: DateValue | null;
+	completedAt: DateValue | null;
+	failedAt: DateValue | null;
+	createdAt: DateValue;
+	updatedAt: DateValue;
 	invoice?: Invoice;
+	destinationAccount?: PaymentDestinationAccount | null;
 }
+
+export interface InvoiceLine {
+	id: number;
+	invoiceId: number;
+	planPriceId: number | null;
+	description: string;
+	quantity: number;
+	unitAmount: MoneyValue;
+	totalAmount: MoneyValue;
+	periodStart: DateValue | null;
+	periodEnd: DateValue | null;
+	planPrice?: PlanPrice | null;
+}
+
+export interface PaymentDestinationAccount {
+	id: number;
+	ownerType: PaymentAccountOwnerType;
+	organizationId: number | null;
+	provider: PaymentProvider;
+	type: PaymentDestinationType;
+	operator: PaymentOperator | null;
+	phoneNumber: string | null;
+	bankName: string | null;
+	accountName: string | null;
+	accountNumber: string | null;
+	piSpiAlias: string | null;
+	isDefault: boolean;
+	isVerified: boolean;
+	active: boolean;
+	metadata?: unknown;
+	createdAt: DateValue;
+	updatedAt: DateValue;
+}
+
+export interface InvoiceWithRelations extends Invoice {
+	contract?: ContractWithRelations | null;
+	tenant?: TenantWithUser | null;
+	transactions: PaymentTransaction[];
+	lines?: InvoiceLine[];
+}
+
+// ==========================================
+// OTHER FINANCES
+// ==========================================
 
 export interface Expense {
 	id: number;
+	organizationId: number;
 	propertyId: number;
 	rentalId: number | null;
 	recordedById: number;
-	amount: number;
+	amount: MoneyValue;
 	description: string;
-	date: Date | string;
+	date: DateValue;
 	type: ExpenseType;
 	status: ExpenseStatus;
-	createdAt: Date | string;
-	updatedAt: Date | string;
-
-	// Relations
+	createdAt: DateValue;
+	updatedAt: DateValue;
 	property?: Property;
 	rental?: Rental | null;
 	recordedBy?: User;
 }
 
 // ==========================================
-// RELATION TYPES (For Lists & Detailed Views)
+// RELATION TYPES
 // ==========================================
-
-// --- Types With User (Essential for displaying names) ---
 
 export type OwnerWithUser = Owner & { user: User };
 export type ManagerWithUser = Manager & { user: User };
 export type TenantWithUser = Tenant & { user: User };
 export type FrontendTenant = User & { tenantProfile?: Tenant | null };
-
-// --- Types With Relations (For detailed pages) ---
 
 export interface PropertyWithRelations extends Property {
 	owner: OwnerWithUser;
@@ -300,35 +418,22 @@ export interface ContractWithRelations extends Contract {
 	invoices?: Invoice[];
 }
 
-export interface InvoiceWithRelations extends Invoice {
-	contract?: ContractWithRelations;
-	tenant: TenantWithUser;
-	transactions: PaymentTransaction[];
-}
-
 export interface ExpenseWithRelations extends Expense {
 	property: Property;
 	rental: Rental | null;
 	recordedBy: User;
 }
 
-// ==========================================
-// EXTENDED RELATION TYPES (Pour les Dashboards)
-// ==========================================
-
-// Propriétaire avec ses biens (Pour le dashboard Owner)
 export interface OwnerWithRelations extends OwnerWithUser {
 	properties: Property[];
 	contracts: Contract[];
-
 }
-// Locataire avec ses contrats/factures (Pour le dashboard Tenant)
+
 export interface TenantWithRelations extends TenantWithUser {
 	contracts: Contract[];
 	invoices: Invoice[];
 }
 
-// Manager avec ses assignations (Pour le dashboard Manager)
 export interface ManagerWithRelations extends ManagerWithUser {
 	managedProperties: Property[];
 	managedContracts: Contract[];
@@ -351,11 +456,9 @@ export interface RegisterDto {
 	phoneNumber?: string;
 }
 
-// Type pour l'objet request.user (utilisateur courant léger)
 export interface RequestUser {
 	id: number;
 	email: string;
 	role: UserRole;
 	isActive: boolean;
 }
-

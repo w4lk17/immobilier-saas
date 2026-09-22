@@ -14,7 +14,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { ContractWithRelations } from "@/types";
 import { formatOptionalDate } from "@/lib";
-import { formatPhone } from "@/lib/utils";
+import { formatCurrency, formatPhone } from "@/lib/utils";
 import { toCardinal } from 'n2words/fr-FR'
 import { leaseTypeLabels } from "../lib/contractLabels";
 
@@ -74,7 +74,7 @@ export function ContractDetailsModal({ contract, isOpen, onOpenChange }: Contrac
         : "-",
   };
   const moisDepot = contract.rentAdvance + contract.rentDeposit;
-  const montantDepot = (Number(data.depositAmount ?? 0) + Number(data.advanceAmount ?? 0)).toLocaleString('fr-FR');
+  const montantDepot = (Number(data.depositAmount ?? 0) + Number(data.advanceAmount ?? 0));
 
   // Télécharge le contrat
   const exportToPDF = () => {
@@ -148,14 +148,14 @@ export function ContractDetailsModal({ contract, isOpen, onOpenChange }: Contrac
               <h2 className="mb-3 border-b pb-1 text-base font-bold uppercase">4. Conditions financières</h2>
               <p className="mb-2">
                 Le présent bail est consenti et accepté moyennant un loyer mensuel fixé à{" "}
-                <strong>{data.rentAmount} Francs CFA</strong>.
+                <strong>{formatCurrency(Number(data.rentAmount))}</strong>.
               </p>
               <p className="mb-2">
-                Les provisions sur charges sont fixées à <strong>{data.chargesAmount} F CFA</strong>.
+                Les provisions sur charges sont fixées à <strong>{formatCurrency(Number(data.chargesAmount))}</strong>.
               </p>
               <p className="mb-2">
                 Le dépôt de garantie et avance de loyer d'un montant total correspondant à {toCardinal(moisDepot)} ({moisDepot}) mois, {" "}
-                <strong>{montantDepot} F CFA</strong>.
+                <strong>{formatCurrency(Number(montantDepot))}</strong>.
 
               </p>
               <p>Le loyer est payable d&apos;avance à terme échu au plus tard le {toCardinal(data.paymentDay)} ({data.paymentDay}) de chaque mois.</p>
