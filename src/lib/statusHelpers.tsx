@@ -36,6 +36,7 @@ function getContractStatusBadge(status: string) {
 		ACTIVE: "success",
 		PENDING: "warning",
 		TERMINATED: "secondary",
+		EXPIRED: "destructive",
 		RENEWED: "default",
 	};
 
@@ -50,7 +51,6 @@ function getInvoiceStatusBadge(status: string) {
 		PENDING: "warning",
 		PARTIAL: "outline",
 		OVERDUE: "destructive",
-		CANCELLED: "secondary",
 	};
 
 	const variant = variants[status] || "secondary";
@@ -73,7 +73,7 @@ function getExpenseStatusBadge(status: string) {
 	const variants: Record<string, BadgeVariant> = {
 		PAID: "success",
 		PENDING: "warning",
-		CANCELLED: "secondary",
+		CANCELED: "secondary",
 	};
 
 	const variant = variants[status] || "secondary";
@@ -120,11 +120,12 @@ export function getStatusTextColor(status: string, type: 'contract' | 'invoice' 
 		SECONDARY: "text-gray-600",
 		INACTIVE: "text-gray-600",
 		CANCELLED: "text-gray-600",
+		CANCELED: "text-gray-600",
 		TERMINATED: "text-gray-600",
 		EXPIRED: "text-red-600",
 		PARTIALLY_PAID: "text-blue-600",
 	};
-	
+
 
 	return colors[normalizedStatus] || colors.DEFAULT;
 }

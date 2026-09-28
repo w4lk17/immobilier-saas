@@ -7,21 +7,24 @@ import {
 } from "@/components/ui/navigation-menu"
 import { useAuth } from "@/features/auth/hooks/useAuth"
 import { UserRole } from "@/types/enums"
+import { useBillingSubscription } from "@/features/billing/hooks/useBilling.hooks"
 export function NavHeader() {
 	const pathname = usePathname()
-	const { user } = useAuth();
+	const { user } = useAuth()
+	const isAdmin = user?.organizationId && user?.role === UserRole.ADMIN
+	const { data: subscription, isLoading: subscriptionLoading } = useBillingSubscription(Boolean(isAdmin))
 
 	return (
 		<NavigationMenu className="hidden sm:flex">
-			{user?.organizationId && user?.role === UserRole.ADMIN && (
-				<span className="flex items-center px-2 text-xs  space-x-4">
-					{/* Nom d'organisation/entreprise : affiché à gauche du menu */}
-					{/* <span>
-						<span className="text-xl font-bold ml-1">{user?.organization.name}</span> */}
-						{/* Organisme : <span className="font-semibold ml-1">{user?.organization.name}</span> */}
-					{/* </span> */}
+			{isAdmin && (
+				<span className="flex items-center px-2 text-xs space-x-4">
 					<span>
-						Plan : <span className="font-bold ml-1">{user?.organization.plan?.name}</span>
+						Plan :{" "}
+						<span className="font-bold ml-1">
+							{subscriptionLoading
+								? "…"
+								: subscription?.planPrice?.plan?.name ?? "—"}
+						</span>
 					</span>
 				</span>
 			)}
@@ -42,6 +45,6 @@ export function NavHeader() {
 					</NavigationMenuLink>
 				</NavigationMenuItem>
 			</NavigationMenuList>*/}
-		</NavigationMenu> 
+		</NavigationMenu>
 	)
 }

@@ -297,7 +297,7 @@ export interface PaymentTransaction {
 	id: number;
 	invoiceId: number;
 	reference: string;
-	idempotencyKey: string | null;
+	idempotencyKey: string;
 	provider: PaymentProvider;
 	method: PaymentMethodType;
 	operator: PaymentOperator | null;
