@@ -16,6 +16,7 @@ export const PROFILE_KEYS = {
 // Cela assure que les clés existent, même si elles sont null.
 const mapUserToCurrent = (user: User): CurrentUser => ({
   ...user,
+  organization: user.organization!, // On force la présence pour satisfaire CurrentUser
   ownerProfile: user.ownerProfile ?? null,
   managerProfile: user.managerProfile ?? null,
   tenantProfile: user.tenantProfile ?? null,
@@ -57,6 +58,7 @@ export const useUpdateMyProfile = () => {
 
       // 2. Mettre à jour le Store Zustand (CRUCIAL pour le header/sidebar)
       setUser(mapUserToCurrent(updatedUser));
+      queryClient.invalidateQueries({ queryKey: PROFILE_KEYS.me });
     },
     onError: (error: any) => {
       const message = error?.response?.data?.message || "Erreur lors de la mise à jour";

@@ -7,6 +7,7 @@ import {
 	LogOut,
 	Settings,
 	Sparkles,
+	UserCircle,
 } from "lucide-react"
 
 import {
@@ -100,7 +101,8 @@ export function NavUser() {
 								</div>
 							</DropdownMenuLabel>
 							<DropdownMenuSeparator />
-							<DropdownMenuGroup>
+							{/* {(user.role === UserRole.ADMIN || user.role === UserRole.OWNER) && ( */}
+							{/* <DropdownMenuGroup>
 								<DropdownMenuItem>
 									<Link href="/settings/billing" className="flex items-center gap-2 w-full">
 										<Sparkles />
@@ -108,12 +110,14 @@ export function NavUser() {
 									</Link>
 								</DropdownMenuItem>
 							</DropdownMenuGroup>
-							<DropdownMenuSeparator />
+							)}
+							<DropdownMenuSeparator /> */}
 							<DropdownMenuGroup>
 								<DropdownMenuItem asChild>
 									<Link href="/settings/profile" className="flex items-center gap-2 w-full">
-										<BadgeCheck />
-										Compte
+										{/* <BadgeCheck /> */}
+										<UserCircle/>
+										Profil
 									</Link>
 								</DropdownMenuItem>
 								<DropdownMenuItem>

@@ -226,39 +226,15 @@ export default function AdminDashboardPage() {
 					</CardHeader>
 					<CardContent>
 						<div className="space-y-4">
-							{/* Loyer impayé */}
-							<div className="flex items-center gap-3 p-3 rounded-md bg-yellow-50 border-l-4 border-yellow-500">
-								<XCircle className="h-6 w-6 text-yellow-600" />
+							{/* Placeholder: notifications pas encore implémentées */}
+							<div className="flex items-center gap-3 p-3 rounded-md bg-muted border-l-4 border-muted-foreground/30">
+								<AlertTriangle className="h-6 w-6 text-muted-foreground" />
 								<div className="flex-1">
-									<div className="font-medium">Loyers impayés</div>
-									<div className="text-xs text-muted-foreground">3 locataires - Total: 0 F CFA</div>
+									<div className="font-medium text-muted-foreground">Aucune notification</div>
+									<div className="text-xs text-muted-foreground">Aucune notification importante n’est disponible pour le moment.</div>
 								</div>
-								<Button variant="link" size="sm" className="text-yellow-700" asChild>
-									<Link href="/admin/arrears">Voir</Link>
-								</Button>
 							</div>
-							{/* Contrats à renouveler */}
-							<div className="flex items-center gap-3 p-3 rounded-md bg-orange-50 border-l-4 border-orange-500">
-								<Clock className="h-6 w-6 text-orange-600" />
-								<div className="flex-1">
-									<div className="font-medium">Contrats à renouveler</div>
-									<div className="text-xs text-muted-foreground">2 contrats expirent dans 30 jours</div>
-								</div>
-								<Button variant="link" size="sm" className="text-orange-700" asChild>
-									<Link href="/admin/contracts?filter=renewal">Gérer</Link>
-								</Button>
-							</div>
-							{/* Incidents signalés */}
-							<div className="flex items-center gap-3 p-3 rounded-md bg-red-50 border-l-4 border-red-500">
-								<AlertTriangle className="h-6 w-6 text-red-600" />
-								<div className="flex-1">
-									<div className="font-medium">Incidents récents</div>
-									<div className="text-xs text-muted-foreground">1 incident signalé ce mois-ci</div>
-								</div>
-								<Button variant="link" size="sm" className="text-red-700" asChild>
-									<Link href="/admin/incidents">Consulter</Link>
-								</Button>
-							</div>
+		
 						</div>
 					</CardContent>
 				</Card>
@@ -282,7 +258,7 @@ export default function AdminDashboardPage() {
 								Ajouter un contrat
 							</Link>
 						</Button>
-						<Button variant="outline" size="sm" className="w-full justify-start" asChild>
+						{/* <Button variant="outline" size="sm" className="w-full justify-start" asChild>
 							<Link href="#">
 								<TrendingUp className="mr-2 h-4 w-4" />
 								Voir les rapports
@@ -293,7 +269,7 @@ export default function AdminDashboardPage() {
 								<Shield className="mr-2 h-4 w-4" />
 								Paramètres système
 							</Link>
-						</Button>
+						</Button> */}
 					</CardContent>
 				</Card>
 			</div>

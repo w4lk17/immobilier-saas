@@ -86,14 +86,14 @@ export function PropertyCard({ property, actions, onViewDetails }: PropertyCardP
 				)}
 
 				{/* Valeur */}
-				{property.propertyValue && (<div className="flex items-center gap-2 text-muted-foreground">
+				{/* {property.propertyValue && (<div className="flex items-center gap-2 text-muted-foreground">
 					<HandCoins className="h-4 w-4 shrink-0" />
 					<span className="truncate">
 						<span className="font-medium text-foreground">Valeur : </span>
-						{formatCurrency(property.propertyValue ?? 0)}
+						{formatCurrency(Number(property.propertyValue ?? 0))}
 					</span>
 				</div>
-				)}
+				)} */}
 
 				{/* Propriétaire */}
 				{property.owner.user.id != user?.id && (<div className="flex items-center gap-2 text-muted-foreground">

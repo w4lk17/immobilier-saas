@@ -1,88 +1,46 @@
 import api from '@/lib/api';
 import {
-  PaymentMethodType,
-  PaymentProvider,
-} from '@/types/enums';
-import {
-  Invoice,
-  PaymentTransaction,
-  Plan,
-  Subscription,
-} from '@/types';
-
-export interface CreateInvoicePaymentPayload {
-  provider: PaymentProvider;
-  method: PaymentMethodType;
-  operator?: import('@/types/enums').PaymentOperator;
-  payerAlias?: string;
-}
-
-export interface SubscriptionPaymentPayload {
-  planPriceId: number;
-  provider: PaymentProvider;
-  method: PaymentMethodType;
-  payerAlias?: string;
-}
-
-export interface SubscriptionActionResponse {
-  subscriptionId: number;
-  invoice: Invoice;
-  payment: PaymentTransaction;
-}
+  BillingPlan,
+  BillingSubscription,
+  CreateSubscriptionPaymentPayload,
+  SubscriptionPaymentResponse,
+  BillingPaymentTransaction,
+  BillingPaymentTransactionDetail,
+  CreateInvoicePaymentPayload,
+  InvoicePaymentResponse,
+} from '../types/billing';
 
 const billingService = {
-  async getPlans(): Promise<Plan[]> {
-    const response = await api.get<Plan[]>('/billing/plans');
+  async getPlans(): Promise<BillingPlan[]> {
+    const response = await api.get<BillingPlan[]>('/billing/plans');
     return response.data;
   },
 
-  async getSubscription(): Promise<Subscription | null> {
-    const response = await api.get<Subscription | null>('/billing/subscription');
+  async getCurrentSubscription(): Promise<BillingSubscription | null> {
+    const response = await api.get<BillingSubscription | null>('/billing/subscription');
     return response.data;
   },
 
-  async createSubscriptionCheckout(
-    payload: SubscriptionPaymentPayload,
-    idempotencyKey: string,
-  ): Promise<SubscriptionActionResponse> {
-    const response = await api.post<SubscriptionActionResponse>(
+  async createCheckout(
+    payload: CreateSubscriptionPaymentPayload,
+    idempotencyKey?: string,
+  ): Promise<SubscriptionPaymentResponse> {
+    const response = await api.post<SubscriptionPaymentResponse>(
       '/billing/subscription/checkout',
       payload,
-      {
-        headers: {
-          'Idempotency-Key': idempotencyKey,
-        },
-      },
+      idempotencyKey ? { headers: { 'Idempotency-Key': idempotencyKey } } : undefined,
     );
     return response.data;
   },
 
-  async upgradeSubscription(
-    payload: SubscriptionPaymentPayload,
-    idempotencyKey: string,
-  ): Promise<SubscriptionActionResponse> {
-    const response = await api.post<SubscriptionActionResponse>(
+  async upgrade(
+    payload: CreateSubscriptionPaymentPayload,
+    idempotencyKey?: string,
+  ): Promise<SubscriptionPaymentResponse> {
+    const response = await api.post<SubscriptionPaymentResponse>(
       '/billing/subscription/upgrade',
       payload,
-      {
-        headers: {
-          'Idempotency-Key': idempotencyKey,
-        },
-      },
-    );
-    return response.data;
-  },
-
-  async getPaymentTransaction(id: number): Promise<PaymentTransaction> {
-    const response = await api.get<PaymentTransaction>(
-      `/billing/payments/${id}`,
-    );
-    return response.data;
-  },
-
-  async verifyPaymentTransaction(id: number): Promise<PaymentTransaction> {
-    const response = await api.get<PaymentTransaction>(
-      `/billing/payments/${id}/status`,
+      idempotencyKey ? { headers: { 'Idempotency-Key': idempotencyKey } } : undefined,
     );
     return response.data;
   },
@@ -90,17 +48,42 @@ const billingService = {
   async createInvoicePayment(
     invoiceId: number,
     payload: CreateInvoicePaymentPayload,
-    idempotencyKey: string,
-  ): Promise<PaymentTransaction> {
-    const response = await api.post<PaymentTransaction>(
+    idempotencyKey?: string,
+  ): Promise<InvoicePaymentResponse> {
+    const response = await api.post<InvoicePaymentResponse>(
       `/billing/payments/invoice/${invoiceId}`,
       payload,
-      {
-        headers: {
-          'Idempotency-Key': idempotencyKey,
-        },
-      },
+      idempotencyKey ? { headers: { 'Idempotency-Key': idempotencyKey } } : undefined,
     );
+    return response.data;
+  },
+
+  async getPaymentTransaction(id: number): Promise<BillingPaymentTransactionDetail> {
+    const response = await api.get<BillingPaymentTransactionDetail>(`/billing/payments/${id}`);
+    return response.data;
+  },
+
+  async verifyPaymentTransaction(id: number): Promise<BillingPaymentTransactionDetail> {
+    const response = await api.get<BillingPaymentTransactionDetail>(`/billing/payments/${id}/status`);
+    return response.data;
+  },
+
+  async simulateMockSuccess(transactionId: number): Promise<BillingPaymentTransaction> {
+    const response = await api.post<BillingPaymentTransaction>(
+      `/billing/mock/payments/${transactionId}/succeed`,
+    );
+    return response.data;
+  },
+
+  async cancel(): Promise<BillingSubscription> {
+    const response = await api.delete<BillingSubscription>('/billing/subscription');
+    return response.data;
+  },
+
+  async downgrade(planPriceId: number): Promise<BillingSubscription> {
+    const response = await api.post<BillingSubscription>('/billing/subscription/downgrade', {
+      planPriceId,
+    });
     return response.data;
   },
 };

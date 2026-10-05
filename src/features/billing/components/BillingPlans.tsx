@@ -43,7 +43,7 @@ import {
   useBillingSubscription,
   useCreateSubscriptionCheckout,
   useUpgradeSubscription,
-} from '../hooks/useBilling.hooks';
+} from '../hooks/useBilling.hooks-v1';
 
 type PaymentTarget = {
   plan: Plan;

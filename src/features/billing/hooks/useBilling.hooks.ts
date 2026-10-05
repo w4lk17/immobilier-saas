@@ -1,67 +1,48 @@
-import {
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import billingService, {
+import billingService from '../services/billingApi';
+import {
+  CreateSubscriptionPaymentPayload,
+  BillingPlan,
+  BillingSubscription,
+  SubscriptionPaymentResponse,
+  BillingPaymentTransaction,
+  BillingPaymentTransactionDetail,
   CreateInvoicePaymentPayload,
-  SubscriptionActionResponse,
-  SubscriptionPaymentPayload,
-} from '../services/billingApi';
-import { PaymentTransaction, Plan, Subscription } from '@/types';
+  InvoicePaymentResponse,
+} from '../types/billing';
 
-export const BILLING_QUERY_KEYS = {
-  plans: ['billing', 'plans'] as const,
-  subscription: ['billing', 'subscription'] as const,
-  payment: (id: number) => ['billing', 'payment', id] as const,
-};
+export const BILLING_QUERY_KEY = ['billing'];
+export const BILLING_PLANS_QUERY_KEY = [...BILLING_QUERY_KEY, 'plans'];
+export const BILLING_SUBSCRIPTION_QUERY_KEY = [...BILLING_QUERY_KEY, 'subscription'];
 
 export function useBillingPlans() {
-  return useQuery<Plan[], Error>({
-    queryKey: BILLING_QUERY_KEYS.plans,
+  return useQuery<BillingPlan[], Error>({
+    queryKey: BILLING_PLANS_QUERY_KEY,
     queryFn: billingService.getPlans,
-    staleTime: 1000 * 60 * 10,
+    staleTime: 1000 * 60 * 15,
   });
 }
 
-export function useBillingSubscription(enabled = true) {
-  return useQuery<Subscription | null, Error>({
-    queryKey: BILLING_QUERY_KEYS.subscription,
-    queryFn: billingService.getSubscription,
-    enabled,
+export function useCurrentSubscription(enabled = true) {
+  return useQuery<BillingSubscription | null, Error>({
+    queryKey: BILLING_SUBSCRIPTION_QUERY_KEY,
+    queryFn: billingService.getCurrentSubscription,
     staleTime: 1000 * 60 * 2,
+    enabled,
   });
 }
 
 export function useCreateSubscriptionCheckout() {
   const queryClient = useQueryClient();
 
-  return useMutation<
-    SubscriptionActionResponse,
-    Error,
-    {
-      payload: SubscriptionPaymentPayload;
-      idempotencyKey: string;
-    }
-  >({
-    mutationFn: ({ payload, idempotencyKey }) =>
-      billingService.createSubscriptionCheckout(payload, idempotencyKey),
-    onSuccess: (result) => {
-      queryClient.setQueryData(
-        BILLING_QUERY_KEYS.payment(result.payment.id),
-        result.payment,
-      );
-      queryClient.invalidateQueries({ queryKey: BILLING_QUERY_KEYS.subscription });
-      queryClient.invalidateQueries({ queryKey: BILLING_QUERY_KEYS.plans });
-      queryClient.invalidateQueries({ queryKey: ['invoices'] });
-      toast.success('Souscription créée. Paiement en attente.');
+  return useMutation<SubscriptionPaymentResponse, Error, { payload: CreateSubscriptionPaymentPayload; idempotencyKey?: string }>({
+    mutationFn: ({ payload, idempotencyKey }) => billingService.createCheckout(payload, idempotencyKey),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: BILLING_QUERY_KEY });
     },
     onError: (error: any) => {
-      toast.error(
-        error.response?.data?.message ||
-        'Impossible de créer la souscription.',
-      );
+      toast.error(error.response?.data?.message || 'Impossible de démarrer le paiement.');
     },
   });
 }
@@ -69,73 +50,13 @@ export function useCreateSubscriptionCheckout() {
 export function useUpgradeSubscription() {
   const queryClient = useQueryClient();
 
-  return useMutation<
-    SubscriptionActionResponse,
-    Error,
-    {
-      payload: SubscriptionPaymentPayload;
-      idempotencyKey: string;
-    }
-  >({
-    mutationFn: ({ payload, idempotencyKey }) =>
-      billingService.upgradeSubscription(payload, idempotencyKey),
-    onSuccess: (result) => {
-      queryClient.setQueryData(
-        BILLING_QUERY_KEYS.payment(result.payment.id),
-        result.payment,
-      );
-      queryClient.invalidateQueries({ queryKey: BILLING_QUERY_KEYS.subscription });
-      queryClient.invalidateQueries({ queryKey: ['invoices'] });
-      toast.success('Upgrade créé. Paiement en attente.');
+  return useMutation<SubscriptionPaymentResponse, Error, { payload: CreateSubscriptionPaymentPayload; idempotencyKey?: string }>({
+    mutationFn: ({ payload, idempotencyKey }) => billingService.upgrade(payload, idempotencyKey),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: BILLING_QUERY_KEY });
     },
     onError: (error: any) => {
-      toast.error(
-        error.response?.data?.message ||
-        'Impossible de créer l’upgrade.',
-      );
-    },
-  });
-}
-
-export function usePaymentTransaction(
-  transactionId: number | null | undefined,
-) {
-  return useQuery<PaymentTransaction, Error>({
-    queryKey: transactionId
-      ? BILLING_QUERY_KEYS.payment(transactionId)
-      : ['billing', 'payment', 'disabled'],
-    queryFn: () => {
-      if (!transactionId) {
-        throw new Error('ID de transaction invalide');
-      }
-      return billingService.getPaymentTransaction(transactionId);
-    },
-    enabled: !!transactionId,
-    staleTime: 1000 * 15,
-  });
-}
-
-export function useVerifyPaymentTransaction() {
-  const queryClient = useQueryClient();
-
-  return useMutation<PaymentTransaction, Error, number>({
-    mutationFn: (transactionId) =>
-      billingService.verifyPaymentTransaction(transactionId),
-    onSuccess: (transaction) => {
-      queryClient.setQueryData(
-        BILLING_QUERY_KEYS.payment(transaction.id),
-        transaction,
-      );
-      queryClient.invalidateQueries({
-        queryKey: BILLING_QUERY_KEYS.subscription,
-      });
-      queryClient.invalidateQueries({ queryKey: ['invoices'] });
-    },
-    onError: (error: any) => {
-      toast.error(
-        error.response?.data?.message ||
-        'Impossible de vérifier le paiement.',
-      );
+      toast.error(error.response?.data?.message || 'Impossible de changer de plan.');
     },
   });
 }
@@ -144,35 +65,93 @@ export function useCreateInvoicePayment() {
   const queryClient = useQueryClient();
 
   return useMutation<
-    PaymentTransaction,
+    InvoicePaymentResponse,
     Error,
-    {
-      invoiceId: number;
-      payload: CreateInvoicePaymentPayload;
-      idempotencyKey: string;
-    }
+    { invoiceId: number; payload: CreateInvoicePaymentPayload; idempotencyKey?: string }
   >({
     mutationFn: ({ invoiceId, payload, idempotencyKey }) =>
-      billingService.createInvoicePayment(
-        invoiceId,
-        payload,
-        idempotencyKey,
-      ),
-    onSuccess: (transaction) => {
-      queryClient.setQueryData(
-        BILLING_QUERY_KEYS.payment(transaction.id),
-        transaction,
-      );
-      queryClient.invalidateQueries({
-        queryKey: ['invoices'],
-      });
-      toast.success('Paiement initié avec succès.');
+      billingService.createInvoicePayment(invoiceId, payload, idempotencyKey),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: BILLING_QUERY_KEY });
     },
     onError: (error: any) => {
-      toast.error(
-        error.response?.data?.message ||
-        'Impossible d’initier le paiement.',
+      toast.error(error.response?.data?.message || 'Impossible de démarrer le paiement de la facture.');
+    },
+  });
+}
+
+export function usePaymentTransaction(transactionId: number | null) {
+  return useQuery<BillingPaymentTransactionDetail, Error>({
+    queryKey: [...BILLING_QUERY_KEY, 'payment', transactionId],
+    queryFn: () => billingService.getPaymentTransaction(transactionId as number),
+    enabled: Number.isInteger(transactionId) && (transactionId as number) > 0,
+    refetchInterval: (query) => {
+      const status = query.state.data?.status;
+      return status === 'PENDING' || status === 'PROCESSING' ? 4000 : false;
+    },
+    staleTime: 1000,
+  });
+}
+
+export function useVerifyPaymentTransaction() {
+  const queryClient = useQueryClient();
+
+  return useMutation<BillingPaymentTransactionDetail, Error, number>({
+    mutationFn: billingService.verifyPaymentTransaction,
+    onSuccess: (transaction) => {
+      queryClient.setQueryData(
+        [...BILLING_QUERY_KEY, 'payment', transaction.id],
+        transaction,
       );
+      queryClient.invalidateQueries({ queryKey: BILLING_SUBSCRIPTION_QUERY_KEY });
+    },
+    onError: (error: any) => {
+      toast.error(error.response?.data?.message || 'Impossible de vérifier le paiement.');
+    },
+  });
+}
+
+export function useSimulateMockPaymentSuccess() {
+  const queryClient = useQueryClient();
+
+  return useMutation<BillingPaymentTransaction, Error, number>({
+    mutationFn: billingService.simulateMockSuccess,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: BILLING_QUERY_KEY });
+      toast.success('Paiement MOCK confirmé.');
+    },
+    onError: (error: any) => {
+      toast.error(error.response?.data?.message || 'La simulation du paiement a échoué.');
+    },
+  });
+}
+
+export function useCancelSubscription() {
+  const queryClient = useQueryClient();
+
+  return useMutation<BillingSubscription, Error, void>({
+    mutationFn: billingService.cancel,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: BILLING_QUERY_KEY });
+      toast.success('La résiliation en fin de période a été demandée.');
+    },
+    onError: (error: any) => {
+      toast.error(error.response?.data?.message || 'Impossible de résilier l’abonnement.');
+    },
+  });
+}
+
+export function useDowngradeSubscription() {
+  const queryClient = useQueryClient();
+
+  return useMutation<BillingSubscription, Error, { planPriceId: number }>({
+    mutationFn: ({ planPriceId }) => billingService.downgrade(planPriceId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: BILLING_QUERY_KEY });
+      toast.success('Le passage au nouveau plan est programmé pour la fin de la période.');
+    },
+    onError: (error: any) => {
+      toast.error(error.response?.data?.message || 'Impossible de planifier le changement de plan.');
     },
   });
 }

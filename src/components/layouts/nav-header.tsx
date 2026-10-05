@@ -7,12 +7,12 @@ import {
 } from "@/components/ui/navigation-menu"
 import { useAuth } from "@/features/auth/hooks/useAuth"
 import { UserRole } from "@/types/enums"
-import { useBillingSubscription } from "@/features/billing/hooks/useBilling.hooks"
+import { useCurrentSubscription } from "@/features/billing/hooks/useBilling.hooks"
 export function NavHeader() {
 	const pathname = usePathname()
 	const { user } = useAuth()
 	const isAdmin = user?.organizationId && user?.role === UserRole.ADMIN
-	const { data: subscription, isLoading: subscriptionLoading } = useBillingSubscription(Boolean(isAdmin))
+	const { data: subscription, isLoading: subscriptionLoading } = useCurrentSubscription(Boolean(isAdmin))
 
 	return (
 		<NavigationMenu className="hidden sm:flex">

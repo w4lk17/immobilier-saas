@@ -34,6 +34,7 @@ import { NavUser } from "./nav-user"
 import { AppName } from "./app-name"
 import { NavMain } from "./nav-main"
 import { getRoleName } from "@/lib/authUtils"
+import { NavSecondary } from "./nav-secondary"
 
 // Define navigation items for each role
 const sAdminNavItems = [
@@ -300,6 +301,7 @@ export function AppSidebar({
 			</SidebarHeader>
 			<SidebarContent>
 				<NavMain items={navItems} />
+				<NavSecondary items={navItems} className="mt-auto" />
 			</SidebarContent>
 			<SidebarFooter>
 				<NavUser />

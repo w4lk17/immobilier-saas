@@ -1,0 +1,184 @@
+'use client';
+
+import { useEffect, useMemo, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { AlertCircle, Loader2, Smartphone, WalletCards } from 'lucide-react';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
+import { formatCurrency } from '@/lib/utils';
+import { BillingInterval, PaymentMethodType, PaymentProvider } from '@/types/enums';
+import { intervalLabels, paymentMethodLabels, paymentProviderLabels } from '../lib/billingLabels';
+import { BillingPlan, BillingPlanPrice, BillingSubscription } from '../types/billing';
+import { useCreateSubscriptionCheckout, useUpgradeSubscription } from '../hooks/useBilling.hooks';
+
+const provider = (process.env.NEXT_PUBLIC_PAYMENT_PROVIDER || 'MOCK') as PaymentProvider;
+
+function makeIdempotencyKey() {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return `billing-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+}
+
+function formatAmount(price: BillingPlanPrice) {
+  const amount = typeof price.amount === 'number' ? price.amount : Number(price.amount);
+  return formatCurrency(amount);
+}
+
+function methodsForProvider(currentProvider: PaymentProvider): PaymentMethodType[] {
+  switch (currentProvider) {
+    case PaymentProvider.PI_SPI:
+      return [PaymentMethodType.PI_SPI];
+    case PaymentProvider.CINETPAY:
+      return [PaymentMethodType.MOBILE_MONEY, PaymentMethodType.CARD];
+    default:
+      return [PaymentMethodType.MOBILE_MONEY, PaymentMethodType.CARD, PaymentMethodType.PI_SPI];
+  }
+}
+
+export function BillingCheckoutDialog({
+  open,
+  onOpenChange,
+  plan,
+  price,
+  subscription,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  plan: BillingPlan;
+  price: BillingPlanPrice;
+  subscription: BillingSubscription | null;
+}) {
+  const checkout = useCreateSubscriptionCheckout();
+  const upgrade = useUpgradeSubscription();
+  const router = useRouter();
+  const methods = useMemo(() => methodsForProvider(provider), []);
+  const [method, setMethod] = useState<PaymentMethodType>(methods[0]);
+  const [isProcessing, setIsProcessing] = useState(false);
+  const [message, setMessage] = useState('');
+  const isUpgrade = Boolean(subscription && subscription.status === 'ACTIVE');
+
+  useEffect(() => {
+    if (open) {
+      setMethod(methodsForProvider(provider)[0]);
+      setIsProcessing(false);
+      setMessage('');
+    }
+  }, [open, price.id]);
+
+  const runPayment = async () => {
+    setMessage('');
+    setIsProcessing(true);
+
+    try {
+      const payload = {
+        planPriceId: price.id,
+        provider,
+        method,
+      };
+
+      const response = isUpgrade
+        ? await upgrade.mutateAsync({ payload, idempotencyKey: makeIdempotencyKey() })
+        : await checkout.mutateAsync({ payload, idempotencyKey: makeIdempotencyKey() });
+
+      onOpenChange(false);
+      router.push(`/billing/payment/${response.payment.id}`);
+    } catch (error: any) {
+      setMessage(
+        error?.response?.data?.message ||
+        error?.message ||
+        'Impossible de démarrer le paiement.',
+      );
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle>{isUpgrade ? `Passer au plan ${plan.name}` : `Souscrire au plan ${plan.name}`}</DialogTitle>
+          <DialogDescription>
+            Confirmez votre offre, choisissez le moyen de paiement, puis poursuivez vers le suivi de la transaction.
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="space-y-6">
+          <div className="rounded-xl border bg-muted/20 p-4">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <div className="font-semibold">{plan.name}</div>
+                <div className="text-sm text-muted-foreground">
+                  Facturation {intervalLabels[price.interval as BillingInterval]}
+                </div>
+              </div>
+              <div className="text-right">
+                <div className="text-2xl font-bold">{formatAmount(price)}</div>
+                <div className="text-xs text-muted-foreground">
+                  XOF / {price.interval === BillingInterval.MONTHLY ? 'mois' : 'an'}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="space-y-3">
+            <div>
+              <div className="font-medium">Moyen de paiement</div>
+              <div className="text-sm text-muted-foreground">
+                Fournisseur : {paymentProviderLabels[provider]}
+              </div>
+            </div>
+
+            <div className="grid gap-2 sm:grid-cols-3">
+              {methods.map((item) => {
+                const selected = method === item;
+                const Icon = item === PaymentMethodType.CARD ? WalletCards : Smartphone;
+                return (
+                  <button
+                    key={item}
+                    type="button"
+                    disabled={isProcessing}
+                    onClick={() => setMethod(item)}
+                    className={`flex min-h-20 flex-col items-center justify-center gap-2 rounded-lg border px-3 py-3 text-center text-sm transition-colors ${selected ? 'border-primary bg-primary/5 text-foreground' : 'hover:bg-muted/50'}`}
+                  >
+                    <Icon className="size-5" />
+                    {paymentMethodLabels[item]}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {provider === PaymentProvider.MOCK && (
+            <div className="flex items-start gap-3 rounded-lg border border-dashed p-3 text-sm">
+              <AlertCircle className="mt-0.5 size-4 shrink-0" />
+              <div>
+                <div className="font-medium">Mode développement</div>
+                <div className="text-muted-foreground">
+                  La transaction sera créée en mode MOCK. Vous pourrez ensuite tester sa confirmation depuis la page de suivi.
+                </div>
+              </div>
+            </div>
+          )}
+
+          {message && (
+            <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
+              {message}
+            </div>
+          )}
+        </div>
+
+        <DialogFooter>
+          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isProcessing}>
+            Annuler
+          </Button>
+          <Button onClick={runPayment} disabled={isProcessing}>
+            {isProcessing && <Loader2 className="size-4 animate-spin" />}
+            {isProcessing ? 'Initialisation…' : isUpgrade ? 'Continuer vers le paiement' : 'Souscrire et payer'}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}

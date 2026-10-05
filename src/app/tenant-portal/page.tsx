@@ -52,11 +52,13 @@ const fallbackCurrentHousing = {
 	leaseEnd: "",
 };
 
-const fallbackRecentPayments = [{}
-	// { id: 1, month: "Janvier 2026", amount: 18000, date: "2026-02-05", status: "paid" },
-	// { id: 2, month: "Décembre 2025", amount: 18000, date: "2026-01-05", status: "paid" },
-	// { id: 3, month: "Novembre 2025", amount: 18000, date: "2025-12-05", status: "paid" },
-];
+const fallbackRecentPayments: Array<{
+	id: string | number;
+	month: string;
+	amount: number;
+	date: string;
+	status: string;
+}> = [];
 const fallbackUpcomingPayment = {
 
 	month: "Février 2026",

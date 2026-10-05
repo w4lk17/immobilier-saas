@@ -72,14 +72,24 @@ export function ContractDetailsModal({ contract, isOpen, onOpenChange }: Contrac
       typeof contract.advanceAmount !== "undefined" && contract.advanceAmount !== null
         ? contract.advanceAmount
         : "-",
+
+    createdAt: contract.createdAt ? formatFrDate(contract.createdAt) : "",
+    city: contract.property.city ? contract.property.city : "-",
+
   };
   const moisDepot = contract.rentAdvance + contract.rentDeposit;
   const montantDepot = (Number(data.depositAmount ?? 0) + Number(data.advanceAmount ?? 0));
 
+  const createdAt = data.createdAt ? new Date(data.createdAt) : null;
+  const jour = createdAt ? String(createdAt.getDate()).padStart(2, '0') : ".......";
+  const mois = createdAt ? String(createdAt.getMonth() + 1).padStart(2, '0') : ".........";
+  const annee = createdAt ? String(createdAt.getFullYear()).slice(-2) : ".............";
+  const ville = data.city || "..................................._______________________";
+
   // Télécharge le contrat
   const exportToPDF = () => {
   };
- 
+
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
       <DialogContent className="flex max-h-[92vh] flex-col gap-0 overflow-hidden p-0 sm:max-w-4xl">
@@ -132,7 +142,7 @@ export function ContractDetailsModal({ contract, isOpen, onOpenChange }: Contrac
                 <strong> {data.address || "Non renseignée"}</strong>.
               </p>
               <p className="italic">
-                Les locaux loués sont destinés exclusivement à l&apos;usage de {leaseTypeLabels[data.typeBail]}.           
+                Les locaux loués sont destinés exclusivement à l&apos;usage de {leaseTypeLabels[data.typeBail]}.
               </p>
             </section>
 
@@ -180,8 +190,9 @@ export function ContractDetailsModal({ contract, isOpen, onOpenChange }: Contrac
             </section>
 
             <p className="mt-8">
-              Fait à ..................................., le  ......... /........... / 20..................... en trois (03) exemplaires originaux.
+              Fait à <strong>{ville}</strong>, le <strong>{jour}/{mois}/20{annee}</strong>, témoignant de leur engagement entier et éclairé.
             </p>
+            {/* sous les regards attentifs des parties réunies, en trois (03) exemplaires originaux, */}
 
             <div className="mt-16 grid gap-10 sm:grid-cols-2">
               <div className="border-t border-dashed border-foreground pt-3">

@@ -3,6 +3,7 @@ import { create } from 'zustand';
 import { CurrentUser } from '@/types';
 import authService from '@/features/auth/services/authApi';
 import { getRoleRedirectPath, getRoleName } from '@/lib/authUtils';
+import { UserRole } from '@/types/enums';
 
 interface AuthState {
 	user: CurrentUser | null;
@@ -10,6 +11,7 @@ interface AuthState {
 	isLoading: boolean; // Pour le check initial
 	setUser: (user: CurrentUser | null) => void;
 	setLoading: (loading: boolean) => void;
+	isSuperAdmin: () => boolean; // Helper to check if user is platform super admin
 	isAdmin: () => boolean; // Helper to check if user is admin
 	canManageUsers: () => boolean; // Helper to check if user can manage users
 	getDashboardPath: () => string; // Get the dashboard path for current user
@@ -26,8 +28,9 @@ const useAuthStore = create<AuthState>((set, get) => ({
 	setUser: (user) => set({ user: user, isAuthenticated: !!user, isLoading: false }),
 	setLoading: (loading) => set({ isLoading: loading }),
 
-	isAdmin: () => get().user?.role === 'ADMIN',
-	canManageUsers: () => get().user?.role === 'ADMIN', 
+	isSuperAdmin: () => get().user?.role === UserRole.S_ADMIN,
+	isAdmin: () => get().user?.role === UserRole.ADMIN,
+	canManageUsers: () => [UserRole.S_ADMIN, UserRole.ADMIN].includes(get().user?.role ?? UserRole.USER), 
 
 	getDashboardPath: () => getRoleRedirectPath(get().user),
 	getRoleName: () => getRoleName(get().user?.role || ''),
