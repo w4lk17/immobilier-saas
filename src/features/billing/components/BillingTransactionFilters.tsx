@@ -30,19 +30,19 @@ export function BillingTransactionFilters({
   onMethodChange,
 }: Props) {
   return (
-    <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_220px_220px]">
-      <div className="relative">
+    <div className="grid w-full min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_minmax(170px,220px)_minmax(170px,220px)]">
+      <div className="relative min-w-0 sm:col-span-2 xl:col-span-1">
         <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
         <Input
           value={search}
           onChange={(event) => onSearchChange(event.target.value)}
-          placeholder="Rechercher une référence…"
+          placeholder="Rechercher locataire, facture ou référence…"
           className="pl-9"
         />
       </div>
 
       <Select value={status} onValueChange={(value) => onStatusChange(value as TransactionStatusFilter)}>
-        <SelectTrigger>
+        <SelectTrigger className="min-w-0">
           <SelectValue placeholder="Tous les statuts" />
         </SelectTrigger>
         <SelectContent>
@@ -56,7 +56,7 @@ export function BillingTransactionFilters({
       </Select>
 
       <Select value={method} onValueChange={(value) => onMethodChange(value as TransactionMethodFilter)}>
-        <SelectTrigger>
+        <SelectTrigger className="min-w-0">
           <SelectValue placeholder="Tous les moyens" />
         </SelectTrigger>
         <SelectContent>

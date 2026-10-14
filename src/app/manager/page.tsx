@@ -42,10 +42,10 @@ const fallbackRecentActivity = [
 ];
 
 const quickActions = [
-	{ label: "Nouveau Contrat", href: "/manager/contracts/new", icon: FileText },
-	{ label: "Nouveau Bien", href: "/manager/properties/new", icon: Building2 },
-	{ label: "Enregistrer Paiement", href: "/manager/payments/new", icon: Wallet },
-	{ label: "Nouvelle Dépense", href: "/manager/expenses/new", icon: TrendingUp },
+	{ label: "Voir les contrats", href: "/manager/contracts", icon: FileText },
+	{ label: "Voir les biens", href: "/manager/properties", icon: Building2 },
+	{ label: "Voir les paiements", href: "/manager/payments", icon: Wallet },
+	{ label: "Voir les dépenses", href: "/manager/expenses", icon: TrendingUp },
 ];
 
 export default function ManagerDashboardPage() {
@@ -266,12 +266,11 @@ export default function ManagerDashboardPage() {
 						<div className="space-y-4">
 							{recentActivity.map((activity) => (
 								<div key={activity.id} className="flex items-start gap-3">
-									<div className={`mt-0.5 rounded-full p-1 ${
-										activity.type === 'success' ? 'bg-green-100 text-green-600' :
-										activity.type === 'warning' ? 'bg-yellow-100 text-yellow-600' :
-										activity.type === 'error' ? 'bg-red-100 text-red-600' :
-										'bg-blue-100 text-blue-600'
-									}`}>
+									<div className={`mt-0.5 rounded-full p-1 ${activity.type === 'success' ? 'bg-green-100 text-green-600' :
+											activity.type === 'warning' ? 'bg-yellow-100 text-yellow-600' :
+												activity.type === 'error' ? 'bg-red-100 text-red-600' :
+													'bg-blue-100 text-blue-600'
+										}`}>
 										{activity.type === 'success' && <CheckCircle className="h-3 w-3" />}
 										{activity.type === 'warning' && <AlertTriangle className="h-3 w-3" />}
 										{activity.type === 'error' && <XCircle className="h-3 w-3" />}

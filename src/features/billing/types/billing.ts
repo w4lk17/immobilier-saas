@@ -56,6 +56,22 @@ export interface BillingPaymentTransaction {
   destinationAccountId?: number | null;
 }
 
+
+export interface RentPaymentTransactionListResponse {
+  items: Array<BillingPaymentTransaction & {
+    invoice?: BillingInvoice & {
+      tenant?: {
+        user?: { firstName?: string | null; lastName?: string | null } | null;
+      } | null;
+      contract?: { property?: { address?: string | null } | null } | null;
+    };
+  }>;
+  total: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+}
+
 export interface BillingPaymentDestinationSummary {
   id: number;
   provider: PaymentProvider;
@@ -82,6 +98,13 @@ export interface BillingPaymentTransactionDetail extends BillingPaymentTransacti
   updatedAt?: string;
 }
 
+export interface BillingInvoiceLineSummary {
+  id?: number;
+  description?: string;
+  periodStart?: string | null;
+  periodEnd?: string | null;
+}
+
 export interface BillingInvoice {
   id: number;
   invoiceNumber: string;
@@ -97,6 +120,7 @@ export interface BillingInvoice {
   organizationId: number;
   createdAt: string;
   updatedAt: string;
+  lines?: BillingInvoiceLineSummary[];
   transactions?: BillingPaymentTransaction[];
 }
 

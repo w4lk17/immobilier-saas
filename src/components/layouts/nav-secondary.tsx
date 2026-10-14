@@ -1,6 +1,6 @@
 "use client"
 
-import { CreditCard, LogOut, Sparkles, type LucideIcon } from "lucide-react"
+import { Bell, CreditCard, LogOut, Sparkles, type LucideIcon } from "lucide-react"
 
 import {
 	SidebarGroupContent,
@@ -56,15 +56,23 @@ export function NavSecondary({
 					{/* </Link>
 						</SidebarMenuItem> */}
 					{/* ))} */}
-					{canAccessBilling && (
 					<SidebarMenuItem>
-						<Link href="/settings/billing" >
-							<SidebarMenuButton isActive={pathname === "/settings/billing"} tooltip={'Mon Abonnement'}>
-								<CreditCard />
-								<span>Abonnement & Facturation</span>
+						<Link href="/notifications">
+							<SidebarMenuButton isActive={pathname === "/notifications"} tooltip="Notifications">
+								<Bell />
+								<span>Notifications</span>
 							</SidebarMenuButton>
 						</Link>
 					</SidebarMenuItem>
+					{canAccessBilling && (
+						<SidebarMenuItem>
+							<Link href="/settings/billing" >
+								<SidebarMenuButton isActive={pathname === "/settings/billing"} tooltip={'Mon Abonnement'}>
+									<CreditCard />
+									<span>Abonnement & Facturation</span>
+								</SidebarMenuButton>
+							</Link>
+						</SidebarMenuItem>
 					)}
 					{/* <SidebarMenuItem>
 						<SidebarMenuButton

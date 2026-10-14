@@ -90,7 +90,7 @@ export function BillingInvoicePaymentDialog({
         <DialogHeader>
           <DialogTitle>Payer la facture {invoice.invoiceNumber}</DialogTitle>
           <DialogDescription>
-            Réglez le solde restant de votre facture d’abonnement Hofeti, puis suivez la transaction.
+            Réglez le solde restant de votre facture, puis suivez la transaction.
           </DialogDescription>
         </DialogHeader>
 

@@ -1,9 +1,23 @@
-export type DashboardActivity = {
+export type AdminDashboardNotification = {
 	id: string;
-	action: string;
-	user?: string;
-	type: "success" | "warning" | "info" | "error";
-	occurredAt: string;
+	kind: string;
+	severity: 'critical' | 'warning' | 'info';
+	title: string;
+	description: string;
+	date: string;
+	href: string;
+};
+
+export type AdminDashboardPayment = {
+	id: number;
+	amount: number | string;
+	status: string;
+	method: string;
+	reference: string;
+	invoiceId: number;
+	initiatedAt?: string;
+	completedAt?: string | null;
+	invoice?: any;
 };
 
 export type AdminDashboardData = {
@@ -17,8 +31,8 @@ export type AdminDashboardData = {
 	totalUnpaid: number;
 	pendingInvoices: number;
 	recentInvoices: any[];
-	recentPayments: any[];
-	recentActivity: DashboardActivity[];
+	recentPayments: AdminDashboardPayment[];
+	importantNotifications: AdminDashboardNotification[];
 };
 
 export type ManagerDashboardData = {
@@ -61,22 +75,13 @@ export type TenantDashboardData = {
 		title: string;
 		address: string;
 		surface: number;
-		roomCount:number;
+		roomCount: number;
 		owner?: { name: string; phone?: string | null };
 		leaseStart: string;
 		leaseEnd?: string | null;
 	} | null;
 	recentPayments: any[];
-	documentSummary: {
-		contract: number;
-		receipts: number;
-		insurance: number;
-	};
-	maintenanceSummary: {
-		total: number;
-		pending: number;
-		inProgress: number;
-		completed: number;
-	};
+	documentSummary: { contract: number; receipts: number; insurance: number };
+	maintenanceSummary: { total: number; pending: number; inProgress: number; completed: number };
 	unreadMessages: number;
 };

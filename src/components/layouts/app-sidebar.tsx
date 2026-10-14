@@ -121,7 +121,11 @@ const adminNavItems = [
 		url: "/admin/invoices",
 		icon: ReceiptTextIcon,
 	},
-
+	{
+		title: "Paiements",
+		url: "/admin/payments",
+		icon: ReceiptText,
+	},
 ];
 
 const managerNavItems = [
@@ -151,8 +155,8 @@ const managerNavItems = [
 		icon: FileText,
 	},
 	{
-		title: "Factures",
-		url: "/manager/invoices",
+		title: "Paiements",
+		url: "/manager/payments",
 		icon: ReceiptTextIcon,
 	},
 	{

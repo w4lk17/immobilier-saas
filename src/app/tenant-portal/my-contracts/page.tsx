@@ -237,7 +237,7 @@ export default function TenantMyContractsPage() {
 								<Button disabled>
 									<Download className="h-4 w-4" />
 									Télécharger
-								</Button>			
+								</Button>
 							</div>
 						</CardHeader>
 						<CardContent className="space-y-5">
@@ -257,8 +257,8 @@ export default function TenantMyContractsPage() {
 
 							<Separator />
 
-								{/* <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3"> */}
-								<div className="grid gap-3 grid-cols-2 md:grid-cols-2 xl:grid-cols-3">
+							{/* <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3"> */}
+							<div className="grid gap-3 grid-cols-2 md:grid-cols-2 xl:grid-cols-3">
 								<InfoItem
 									icon={User}
 									label="Propriétaire"
@@ -277,12 +277,12 @@ export default function TenantMyContractsPage() {
 								<InfoItem
 									icon={Wallet}
 									label="Loyer mensuel"
-									value={formatCurrency(mainContract.rentAmount)}
+									value={formatCurrency(Number(mainContract.rentAmount))}
 								/>
 								<InfoItem
 									icon={Wallet}
 									label="Charges"
-									value={formatCurrency(mainContract.chargesAmount)}
+									value={formatCurrency(Number(mainContract.chargesAmount))}
 								/>
 								<InfoItem
 									icon={Wallet}
@@ -344,7 +344,7 @@ export default function TenantMyContractsPage() {
 												</div>
 											</CardContent>
 										</Card>
-								))}
+									))}
 							</div>
 						</section>
 					)}

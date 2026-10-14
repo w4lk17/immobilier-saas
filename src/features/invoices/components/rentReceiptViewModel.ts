@@ -20,7 +20,7 @@ export type RentReceiptViewModel = {
 	tenantAddressLines: string[];
 	advanceAmount: number;
 	depositAmount: number;
-	totalDepAdv : number;
+	totalDepAdv: number;
 	rentAmount: number;
 	chargesAmount: number;
 	totalAmount: number;
@@ -104,10 +104,25 @@ export function buildRentReceiptViewModel(invoice: InvoiceWithRelations): RentRe
 	const ownerUser = invoice.contract?.owner?.user || invoice.contract?.property?.owner?.user;
 	const contract = invoice.contract;
 	const dueDate = toDate(invoice.dueDate);
-	// const periodStart = dueDate ? startOfMonth(dueDate) : null;
-	// const periodEnd = dueDate ? endOfMonth(dueDate) : null;
-	const periodStart = dueDate ? startOfMonth(subMonths(dueDate, 1)) : null;
-	const periodEnd = dueDate ? endOfMonth(subMonths(dueDate, 1)) : null;
+	const rentLineWithPeriod = invoice.lines?.find((line) => Boolean(toDate(line.periodStart)));
+	const storedPeriodStart = toDate(rentLineWithPeriod?.periodStart);
+	const storedPeriodEnd = toDate(rentLineWithPeriod?.periodEnd);
+
+	// Prefer the period explicitly stored on InvoiceLine. Only legacy invoices
+	// without a period fall back to the current convention (due date - one month).
+	const inferredPeriod = dueDate ? subMonths(dueDate, 1) : null;
+	const periodStart = storedPeriodStart
+		? startOfMonth(storedPeriodStart)
+		: inferredPeriod
+			? startOfMonth(inferredPeriod)
+			: null;
+	const periodEnd = storedPeriodEnd
+		? endOfMonth(storedPeriodEnd)
+		: storedPeriodStart
+			? endOfMonth(storedPeriodStart)
+			: inferredPeriod
+				? endOfMonth(inferredPeriod)
+				: null;
 	const housingAddress = contract?.property.address || EMPTY;
 	const totalAmount = toNumber(invoice.amountDue);
 	const rentAmount = toNumber(contract?.rentAmount);

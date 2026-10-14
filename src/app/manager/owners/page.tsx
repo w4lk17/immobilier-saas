@@ -16,7 +16,6 @@ export default function ManagerOwnersPage() {
 	const { user } = useAuth();
 
 	const canRead = user && hasPermission(user.role, Permission.OWNERS_READ);
-	const canCreate = user && hasPermission(user.role, Permission.OWNERS_CREATE);
 
 	if (!canRead) {
 		return (
@@ -61,13 +60,6 @@ export default function ManagerOwnersPage() {
 					>
 						<Download /> Exporter
 					</Button>
-					{canCreate && (
-						<Button asChild>
-							<Link href="/manager-portal/owners/new">
-								Ajouter un propriétaire
-							</Link>
-						</Button>
-					)}
 				</div>
 			</div>
 			<OwnerList owners={owners || []} />

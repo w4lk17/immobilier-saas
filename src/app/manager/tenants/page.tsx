@@ -16,7 +16,6 @@ export default function ManagerTenantsPage() {
 	const { user } = useAuth();
 
 	const canRead = user && hasPermission(user.role, Permission.TENANTS_READ);
-	const canCreate = user && hasPermission(user.role, Permission.TENANTS_CREATE);
 
 	if (!canRead) {
 		return (
@@ -61,13 +60,6 @@ export default function ManagerTenantsPage() {
 					>
 						<Download /> Exporter
 					</Button>
-					{canCreate && (
-						<Button asChild>
-							<Link href="/manager-portal/tenants/new">
-								Ajouter un locataire
-							</Link>
-						</Button>
-					)}
 				</div>
 			</div>
 			<TenantList tenants={tenants || []} />

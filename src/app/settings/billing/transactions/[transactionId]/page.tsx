@@ -12,8 +12,10 @@ import { formatDateTime } from '@/lib/dateUtils';
 import { formatCurrency } from '@/lib/utils';
 import { PaymentProvider, PaymentTransactionStatus } from '@/types/enums';
 import { paymentMethodLabels, paymentProviderLabels, paymentStatusLabels } from '@/features/billing/lib/billingLabels';
+import { getRentPeriodInfo } from '@/features/billing/lib/rentPeriod';
 import { usePaymentTransaction, useVerifyPaymentTransaction } from '@/features/billing/hooks/useBilling.hooks';
 import { useParams } from 'next/navigation';
+import { useAuth } from '@/features/auth/hooks/useAuth';
 
 function statusVariant(status: PaymentTransactionStatus) {
   if (status === PaymentTransactionStatus.SUCCESS) return 'success' as const;
@@ -25,6 +27,7 @@ function statusVariant(status: PaymentTransactionStatus) {
 
 export default function BillingTransactionDetailPage() {
   const params = useParams<{ transactionId: string }>();
+  const { user } = useAuth();
   const transactionId = useMemo(() => {
     const raw = params?.transactionId;
     const value = Number(Array.isArray(raw) ? raw[0] : raw);
@@ -34,6 +37,23 @@ export default function BillingTransactionDetailPage() {
   const query = usePaymentTransaction(transactionId);
   const verify = useVerifyPaymentTransaction();
   const transaction = query.data;
+
+  // Le détail peut être ouvert depuis les historiques de loyer ou de SaaS.
+  // Le lien de retour doit respecter à la fois le type de facture et le rôle.
+  const rentPaymentsHref =
+    user?.role === 'ADMIN' ? '/admin/payments'
+      : user?.role === 'OWNER' ? '/owner-portal/my-payments'
+        : user?.role === 'MANAGER' ? '/manager/payments'
+          : user?.role === 'TENANT' ? '/tenant-portal/my-payments'
+            : '/settings/billing/transactions';
+  const fallbackHistoryHref = user?.role === 'OWNER'
+    ? '/owner-portal/my-payments'
+    : user?.role === 'ADMIN'
+      ? '/admin/payments'
+      : '/settings/billing/transactions';
+  const historyHref = transaction?.invoice?.type === 'RENT'
+    ? rentPaymentsHref
+    : '/settings/billing/transactions';
 
   if (transactionId === null) {
     return (
@@ -45,7 +65,7 @@ export default function BillingTransactionDetailPage() {
           </CardHeader>
           <CardContent>
             <Button asChild>
-              <Link href="/settings/billing/transactions">Retour à l’historique</Link>
+              <Link href={fallbackHistoryHref}>Retour à l’historique</Link>
             </Button>
           </CardContent>
         </Card>
@@ -66,9 +86,9 @@ export default function BillingTransactionDetailPage() {
 
   if (query.isError || !transaction) {
     return (
-      <div className="space-y-6 p-4 md:p-6">
+      <div className="w-full min-w-0 max-w-full space-y-6 overflow-x-clip p-4 md:p-6">
         <Button variant="ghost" asChild className="-ml-3">
-          <Link href="/settings/billing/transactions">
+          <Link href={fallbackHistoryHref}>
             <ArrowLeft className="size-4" />
             Historique des paiements
           </Link>
@@ -82,6 +102,7 @@ export default function BillingTransactionDetailPage() {
     );
   }
 
+  const rentPeriod = getRentPeriodInfo(transaction.invoice);
   const isPending = transaction.status === PaymentTransactionStatus.PENDING || transaction.status === PaymentTransactionStatus.PROCESSING;
   const isTerminal = !isPending;
 
@@ -91,33 +112,33 @@ export default function BillingTransactionDetailPage() {
   };
 
   return (
-    <div className="space-y-6 p-4 md:p-6">
+    <div className="w-full min-w-0 max-w-full space-y-6 overflow-x-clip p-4 md:p-6">
       <Button variant="ghost" asChild className="-ml-3">
-        <Link href="/settings/billing/transactions">
+        <Link href={historyHref}>
           <ArrowLeft className="size-4" />
-          Historique des paiements
+          {transaction?.invoice?.type === 'RENT' ? 'Historique des paiements de loyer' : 'Historique des paiements'}
         </Link>
       </Button>
 
       <PageHeader
         title="Détail de la transaction"
-        description={`${transaction.reference} · transaction #${transaction.id}`}
+        description={<><span className="break-all">{transaction.reference}</span> · transaction #{transaction.id}</>}
       />
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.3fr)_minmax(320px,0.7fr)]">
-        <Card>
+      <div className="grid min-w-0 gap-6 xl:grid-cols-[minmax(0,1.3fr)_minmax(0,0.7fr)]">
+        <Card className="min-w-0">
           <CardHeader>
             <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
               <div>
                 <CardTitle className="text-2xl">{formatCurrency(Number(transaction.amount))}</CardTitle>
-                <CardDescription className="mt-1">{transaction.currency} · {transaction.reference}</CardDescription>
+                <CardDescription className="mt-1 break-all">{transaction.currency} · {transaction.reference}</CardDescription>
               </div>
               <Badge variant={statusVariant(transaction.status)}>
                 {paymentStatusLabels[transaction.status] ?? transaction.status}
               </Badge>
             </div>
           </CardHeader>
-          <CardContent className="space-y-6">
+          <CardContent className="min-w-0 space-y-6">
             <div className="grid gap-4 sm:grid-cols-2">
               <Info label="Facture" value={transaction.invoice.invoiceNumber} />
               <Info label="Montant facture" value={formatCurrency(Number(transaction.invoice.amountDue))} />
@@ -175,19 +196,30 @@ export default function BillingTransactionDetailPage() {
               )}
               {isTerminal && (
                 <Button asChild variant="outline">
-                  <Link href="/settings/billing/transactions">Retour à l’historique</Link>
+                  <Link href={historyHref}>Retour à l’historique</Link>
                 </Button>
               )}
             </div>
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="min-w-0">
           <CardHeader>
             <CardTitle>Facture associée</CardTitle>
             <CardDescription>Relation entre la facture et cette transaction.</CardDescription>
           </CardHeader>
-          <CardContent className="space-y-4">
+          <CardContent className="min-w-0 space-y-4">
+            {transaction.invoice.type === 'RENT' && (
+              <div className="rounded-lg border border-primary/20 bg-primary/5 p-4">
+                <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Mois du loyer</div>
+                <div className="mt-1 break-words text-lg font-semibold">{rentPeriod?.label ?? 'Non renseigné'}</div>
+                {rentPeriod?.inferred && (
+                  <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                    Mois déduit de la date d’échéance, car cette facture ne contient pas de période de loyer enregistrée explicitement.
+                  </p>
+                )}
+              </div>
+            )}
             <Info label="Numéro" value={transaction.invoice.invoiceNumber} />
             <Info label="Statut facture" value={transaction.invoice.status} />
             <Info label="Montant dû" value={formatCurrency(Number(transaction.invoice.amountDue))} />

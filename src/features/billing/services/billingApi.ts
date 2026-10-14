@@ -8,6 +8,7 @@ import {
   BillingPaymentTransactionDetail,
   CreateInvoicePaymentPayload,
   InvoicePaymentResponse,
+  RentPaymentTransactionListResponse,
 } from '../types/billing';
 
 const billingService = {
@@ -55,6 +56,25 @@ const billingService = {
       payload,
       idempotencyKey ? { headers: { 'Idempotency-Key': idempotencyKey } } : undefined,
     );
+    return response.data;
+  },
+
+  async getRentPayments(params: {
+    page?: number;
+    pageSize?: number;
+    search?: string;
+    status?: string;
+    method?: string;
+  } = {}): Promise<RentPaymentTransactionListResponse> {
+    const response = await api.get<RentPaymentTransactionListResponse>('/billing/payments', {
+      params: {
+        page: params.page ?? 1,
+        pageSize: params.pageSize ?? 10,
+        ...(params.search?.trim() ? { search: params.search.trim() } : {}),
+        ...(params.status && params.status !== 'ALL' ? { status: params.status } : {}),
+        ...(params.method && params.method !== 'ALL' ? { method: params.method } : {}),
+      },
+    });
     return response.data;
   },
 

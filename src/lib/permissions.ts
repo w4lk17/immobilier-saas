@@ -84,7 +84,6 @@ const rolePermissions: Record<UserRole, Permission[]> = {
 		Permission.PROPERTIES_READ,
 		Permission.PROPERTIES_CREATE,
 		Permission.PROPERTIES_UPDATE,
-		Permission.PROPERTIES_DELETE, // Selon ta matrice, ils peuvent supprimer
 
 		Permission.RENTALS_READ,
 		Permission.RENTALS_CREATE,
@@ -111,6 +110,7 @@ const rolePermissions: Record<UserRole, Permission[]> = {
 		Permission.INVOICES_READ,
 		Permission.INVOICES_CREATE,
 		Permission.INVOICES_UPDATE,
+		Permission.INVOICES_DELETE,
 		Permission.INVOICES_CANCEL,
 
 		Permission.REPORTS_VIEW,

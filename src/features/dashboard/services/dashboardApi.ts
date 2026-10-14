@@ -1,10 +1,5 @@
 import api from "@/lib/api";
-import {
-	AdminDashboardData,
-	ManagerDashboardData,
-	OwnerDashboardData,
-	TenantDashboardData,
-} from "../types";
+import { AdminDashboardData, ManagerDashboardData, OwnerDashboardData, TenantDashboardData } from "../types";
 
 const dashboardService = {
 	async getAdmin(): Promise<AdminDashboardData> {
@@ -29,4 +24,3 @@ const dashboardService = {
 };
 
 export default dashboardService;
-

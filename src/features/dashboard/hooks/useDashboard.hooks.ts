@@ -1,11 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import dashboardService from "../services/dashboardApi";
-import {
-	AdminDashboardData,
-	ManagerDashboardData,
-	OwnerDashboardData,
-	TenantDashboardData,
-} from "../types";
+import { AdminDashboardData, ManagerDashboardData, OwnerDashboardData, TenantDashboardData } from "../types";
 
 export const DASHBOARD_QUERY_KEY = ["dashboard"];
 
@@ -40,4 +35,3 @@ export function useTenantDashboard() {
 		staleTime: 1000 * 60 * 2,
 	});
 }
-

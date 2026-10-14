@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import {
 	Check,
 	Home,
@@ -24,6 +25,9 @@ import { Separator } from "@/components/ui/separator";
 import Link from "next/link";
 import { useTenantDashboard } from "@/features/dashboard/hooks/useDashboard.hooks";
 import { formatCurrency } from "@/lib/utils";
+import { InvoiceStatus, InvoiceType } from "@/types/enums";
+import type { BillingInvoice } from "@/features/billing/types/billing";
+import { BillingInvoicePaymentDialog } from "@/features/billing/components/BillingInvoicePaymentDialog";
 
 const fallbackTenantStats = {
 	monthlyRent: 0,
@@ -78,6 +82,7 @@ const fallbackDocuments = {
 
 export default function TenantDashboardPage() {
 	const { data: dashboard } = useTenantDashboard();
+	const [paymentInvoice, setPaymentInvoice] = useState<BillingInvoice | null>(null);
 	const nextRentInvoice = dashboard?.nextRentInvoice ?? dashboard?.nextInvoice ?? null;
 	const tenantStats = {
 		...fallbackTenantStats,
@@ -109,11 +114,30 @@ export default function TenantDashboardPage() {
 			daysRemaining: dashboard?.daysRemaining ?? 0,
 		}
 		: null;
+	const openNextInvoicePayment = () => {
+		if (!nextRentInvoice) return;
+		setPaymentInvoice({
+			id: nextRentInvoice.id,
+			invoiceNumber: nextRentInvoice.invoiceNumber ?? `Facture-${nextRentInvoice.id}`,
+			contractId: nextRentInvoice.contractId ?? null,
+			tenantId: nextRentInvoice.tenantId ?? null,
+			subscriptionId: nextRentInvoice.subscriptionId ?? null,
+			amountDue: nextRentInvoice.amountDue ?? 0,
+			paidAmount: nextRentInvoice.paidAmount ?? 0,
+			type: nextRentInvoice.type ?? InvoiceType.RENT,
+			status: nextRentInvoice.status ?? InvoiceStatus.PENDING,
+			dueDate: String(nextRentInvoice.dueDate),
+			paidDate: nextRentInvoice.paidDate ? String(nextRentInvoice.paidDate) : null,
+			organizationId: nextRentInvoice.organizationId ?? 0,
+			createdAt: String(nextRentInvoice.createdAt ?? nextRentInvoice.dueDate),
+			updatedAt: String(nextRentInvoice.updatedAt ?? nextRentInvoice.dueDate),
+		});
+	};
 	const maintenanceRequests = dashboard?.maintenanceSummary ?? fallbackMaintenanceRequests;
 	const documents = dashboard?.documentSummary ?? fallbackDocuments;
 
 	return (
-		<div className="space-y-6 p-4">
+		<div className="min-w-0 space-y-6 p-4 md:p-6">
 			{/* Header */}
 			<div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
 				<div>
@@ -440,7 +464,7 @@ export default function TenantDashboardPage() {
 								</span>
 							)}
 						</div>
-	
+
 						<p className="text-sm text-muted-foreground mb-4">
 							{upcomingPayment
 								? `Date limite: ${new Date(upcomingPayment.dueDate).toLocaleDateString('fr-FR')}`
@@ -462,71 +486,52 @@ export default function TenantDashboardPage() {
 
 						<Button
 							className="w-full"
-							asChild={!!upcomingPayment}
-							disabled={!upcomingPayment}
+							onClick={openNextInvoicePayment}
+							disabled={!upcomingPayment || !nextRentInvoice}
 						>
-							{upcomingPayment ? (
-								<Link href="/tenant-portal/my-payments">
-									<Wallet className="mr-2 h-4 w-4" />
-									Payer maintenant
-								</Link>
-							) : (
-								<span className="flex items-center justify-center">
-									<Wallet className="mr-2 h-4 w-4" />
-									Aucun paiement à effectuer
-								</span>
-							)}
+							<Wallet className="mr-2 h-4 w-4" />
+							{upcomingPayment ? "Payer maintenant" : "Aucun paiement à effectuer"}
 						</Button>
 					</CardContent>
 				</Card>
 
 				{/* Recent Payments */}
-				<Card>
-					<CardHeader>
-						<div className="flex items-center justify-between">
-							<div>
-								<CardTitle>Historique des Paiements</CardTitle>
-								<CardDescription>Derniers 3 mois</CardDescription>
+				<Card className="min-w-0 overflow-hidden">
+					<CardHeader className="gap-3 pb-3">
+						<div className="flex min-w-0 items-start justify-between gap-3">
+							<div className="min-w-0">
+								<CardTitle className="text-base sm:text-lg">Historique des paiements</CardTitle>
+								<CardDescription>Vos derniers règlements de loyer</CardDescription>
 							</div>
-							<Link
-								href="/tenant-portal/my-payments"
-								className="ml-2 text-sm font-medium text-blue-700 hover:underline flex items-center"
-							>
-								Voir tout
-								<ArrowRightIcon size={14} className="ml-1 text-blue-700"/>
+							<Link href="/tenant-portal/my-payments" className="shrink-0 text-sm font-medium text-blue-700 hover:underline">
+								Voir tout <ArrowRightIcon className="ml-1 inline-block" size={14} />
 							</Link>
 						</div>
 					</CardHeader>
-					<CardContent>
-						<div className="space-y-3">
-							{recentPayments.length > 0 ? recentPayments.map((payment) => (
-								<div key={payment.id} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
-									<div className="flex items-center gap-3">
-										<div className="flex items-center justify-center w-8 h-8 bg-green-100 rounded-full">
-											<Check className="h-4 w-4 text-green-600" />
+					<CardContent className="pt-0">
+						{recentPayments.length > 0 ? (
+							<div className="space-y-2">
+								{recentPayments.slice(0, 4).map((payment) => (
+									<div key={payment.id} className="flex min-w-0 items-center gap-3 rounded-xl border bg-muted/20 p-3">
+										<div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-emerald-500/10">
+											<Check className="size-4 text-emerald-600" />
 										</div>
-										<div>
-											<p className="text-sm font-medium">{payment.month}</p>
-											<p className="text-xs text-muted-foreground">
-												{new Date(payment.date).toLocaleDateString('fr-FR')}
-											</p>
+										<div className="min-w-0 flex-1">
+											<p className="truncate text-sm font-medium capitalize">{payment.month}</p>
+											<p className="mt-0.5 text-xs text-muted-foreground">{new Date(payment.date).toLocaleDateString('fr-FR')}</p>
+										</div>
+										<div className="shrink-0 text-right">
+											<p className="text-sm font-semibold">{formatCurrency(Number(payment.amount) || 0)}</p>
+											<Badge variant="outline" className="mt-1 border-emerald-500 text-xs text-emerald-600">Payé</Badge>
 										</div>
 									</div>
-									<div className="text-right">
-										<p className="text-sm font-semibold text-green-600">
-											{payment.amount || 0} F CFA
-										</p>
-										<Badge variant="outline" className="text-xs border-green-500 text-green-600">
-											Payé
-										</Badge>
-									</div>
-								</div>
-							)) : (
-								<p className="text-sm text-muted-foreground text-center py-4">
-									Aucun paiement de loyer récent.
-								</p>
-							)}
-						</div>
+								))}
+							</div>
+						) : (
+							<div className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">
+								Aucun paiement de loyer récent.
+							</div>
+						)}
 					</CardContent>
 				</Card>
 			</div>
@@ -614,6 +619,13 @@ export default function TenantDashboardPage() {
 					</CardContent>
 				</Card> */}
 			</div>
+			{paymentInvoice && (
+				<BillingInvoicePaymentDialog
+					open={Boolean(paymentInvoice)}
+					onOpenChange={(open) => !open && setPaymentInvoice(null)}
+					invoice={paymentInvoice}
+				/>
+			)}
 		</div>
 	);
 }

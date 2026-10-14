@@ -16,7 +16,6 @@ export default function ManagerExpensesPage() {
 	const { user } = useAuth();
 
 	const canRead = user && hasPermission(user.role, Permission.EXPENSES_READ);
-	const canCreate = user && hasPermission(user.role, Permission.EXPENSES_CREATE);
 
 	if (!canRead) {
 		return (
@@ -60,13 +59,6 @@ export default function ManagerExpensesPage() {
 					>
 						<Download /> Exporter
 					</Button>
-					{canCreate && (
-						<Button asChild>
-							<Link href="/manager-portal/expenses/new">
-								Ajouter une dépense
-							</Link>
-						</Button>
-					)}
 				</div>
 			</div>
 			<ExpenseList expenses={expenses || []} />

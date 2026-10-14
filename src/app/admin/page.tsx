@@ -1,447 +1,270 @@
 "use client";
 
+import Link from "next/link";
 import {
-	Activity,
+	AlertCircle,
+	AlertTriangle,
 	ArrowUpRight,
 	Building2,
-	Users,
-	UserRoundCog,
-	TrendingUp,
-	Wallet,
+	CheckCircle2,
+	Clock3,
 	FileText,
+	ReceiptText,
 	Shield,
-	CheckCircle,
-	XCircle,
-	Clock,
-	AlertTriangle,
-	User,
-	Check,
+	Users,
+	Wallet,
 } from "lucide-react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useAdminDashboard } from "@/features/dashboard/hooks/useDashboard.hooks";
+import { formatDateTime } from "@/lib/dateUtils";
+import { formatCurrency } from "@/lib/utils";
+import { paymentMethodLabels } from "@/features/billing/lib/billingLabels";
+import { PaymentMethodType } from "@/types/enums";
 
-const fallbackStats = {
-	totalLocataires: 0,
-	totalManagers: 0,
-	totalProperties: 0,
-	totalContracts: 0,
-	totalRevenue: 0,
-	totalUnpaid: 0,
-	activeContracts: 0,
-	activeLocataires: 0,
-	recentPayments: [],
-	systemHealth: "Operational",
-};
+function getTenantName(item: any) {
+	const user = item?.tenant?.user;
+	return user ? `${user.firstName ?? ""} ${user.lastName ?? ""}`.trim() || "Locataire" : "Locataire";
+}
 
-const fallbackRecentActivity = [
-	{ id: 1, action: "Nouvel utilisateur créé", user: "Admin", time: "Il y a 5 min", type: "success" },
-	{ id: 2, action: "Contrat signé", user: "Manager Dupont", time: "Il y a 15 min", type: "success" },
-	{ id: 3, action: "Paiement en retard", user: "Système", time: "Il y a 1 heure", type: "warning" },
-	{ id: 4, action: "Nouveau bien ajouté", user: "Manager Martin", time: "Il y a 2 heures", type: "info" },
-	{ id: 5, action: "Employé créé", user: "Admin", time: "Il y a 3 heures", type: "success" },
-];
+function getInvoiceStatusLabel(status?: string) {
+	const labels: Record<string, string> = {
+		PAID: "Payée",
+		PARTIAL: "Partielle",
+		PENDING: "En attente",
+		OVERDUE: "En retard",
+		CANCELLED: "Annulée",
+	};
+	return labels[status ?? ""] ?? status ?? "-";
+}
 
-const systemMetrics = [
-	{ label: "Performance", value: "98%", status: "good", trend: "+2%" },
-	{ label: "Uptime", value: "99.9%", status: "good", trend: "+0.1%" },
-	{ label: "Response Time", value: "45ms", status: "good", trend: "-5ms" },
-	{ label: "Error Rate", value: "0.1%", status: "good", trend: "-0.05%" },
-];
+function getInvoiceStatusVariant(status?: string): "success" | "warning" | "destructive" | "outline" {
+	if (status === "PAID") return "success";
+	if (status === "OVERDUE") return "destructive";
+	if (status === "PARTIAL" || status === "PENDING") return "warning";
+	return "outline";
+}
 
 export default function AdminDashboardPage() {
-	const { data: dashboard } = useAdminDashboard();
+	const { data: dashboard, isLoading } = useAdminDashboard();
+
 	const stats = {
-		...fallbackStats,
-		totalLocataires: dashboard?.totalTenants ?? fallbackStats.totalLocataires,
-		totalManagers: dashboard?.totalManagers ?? fallbackStats.totalManagers,
-		totalProperties: dashboard?.totalProperties ?? fallbackStats.totalProperties,
-		totalContracts: dashboard?.totalContracts ?? fallbackStats.totalContracts,
-		totalRevenue: dashboard?.totalRevenue ?? fallbackStats.totalRevenue,
-		totalUnpaid: dashboard?.totalUnpaid ?? fallbackStats.totalUnpaid,
-		activeLocataires: dashboard?.activeTenants ?? fallbackStats.activeLocataires,
-		activeContracts: dashboard?.activeContracts ?? fallbackStats.activeContracts
+		totalTenants: dashboard?.totalTenants ?? 0,
+		activeTenants: dashboard?.activeTenants ?? 0,
+		totalProperties: dashboard?.totalProperties ?? 0,
+		totalContracts: dashboard?.totalContracts ?? 0,
+		activeContracts: dashboard?.activeContracts ?? 0,
+		totalRevenue: dashboard?.totalRevenue ?? 0,
+		totalUnpaid: dashboard?.totalUnpaid ?? 0,
 	};
-	const recentActivity = dashboard?.recentActivity?.length
-		? dashboard.recentActivity.map((activity) => ({
-			...activity,
-			time: new Date(activity.occurredAt).toLocaleString("fr-FR"),
-		}))
-		: fallbackRecentActivity;
-	// recent payment
-	const recentPayments = (dashboard?.recentPayments ?? [])
-		.map((invoice: any) => ({
-			id: invoice.id,
-			tenantName: invoice.tenant?.user
-				? `${invoice.tenant.user.firstName} ${invoice.tenant.user.lastName}`
-				: "Locataire",
-			contractAddress: invoice.contract?.property?.address ?? invoice.contract?.designation,
-			amount: invoice.paidAmount || invoice.amountDue,
-			date: invoice.paidDate || invoice.updatedAt || invoice.createdAt,
-			status: invoice.status?.toLowerCase?.() || "paid",
-		}));
+
+	const recentPayments = (dashboard?.recentPayments ?? []).slice(0, 4);
+	const recentInvoices = (dashboard?.recentInvoices ?? []).slice(0, 4);
+	const importantNotifications = (dashboard?.importantNotifications ?? []).slice(0, 5);
 
 	return (
-		<div className="space-y-6 p-4">
-			{/* Header */}
+		<div className="min-w-0 space-y-6 p-4 md:p-6">
 			<div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
 				<div>
-					<h1 className="text-3xl font-bold tracking-tight">Tableau de Bord</h1>
-					<p className="text-muted-foreground">
-						Vue d&apos;ensemble
-					</p>
+					<h1 className="text-3xl font-bold tracking-tight">Tableau de bord</h1>
+					<p className="text-muted-foreground">Vue d&apos;ensemble de votre activité locative.</p>
 				</div>
-				<div className="flex items-center gap-2">
-					<Badge variant="outline" className="gap-1">
-						<Shield className="h-3 w-3" />
-						Admin
-					</Badge>
-					{/* <Badge variant="outline" className="gap-1 text-green-600 border-green-600">
-						<CheckCircle className="h-3 w-3" />
-						{stats.systemHealth}
-					</Badge> */}
-				</div>
+				<Badge variant="outline" className="w-fit gap-1.5 px-3 py-1.5">
+					<Shield className="h-3.5 w-3.5" />
+					Espace Propriétaire
+				</Badge>
 			</div>
 
-			{/* Stats Overview Cards */}
-			<div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-				{/* Total Locataires */}
-				<Card className="overflow-hidden gap-2">
+			<div className="grid min-w-0 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+				<Card>
 					<CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
 						<CardTitle className="text-sm font-medium">Locataires</CardTitle>
 						<Users className="h-4 w-4 text-muted-foreground" />
 					</CardHeader>
 					<CardContent>
-						<div className="text-2xl font-bold">
-							{stats.totalLocataires}
-						</div>
-						{/* <p className="text-xs text-muted-foreground">
-							<span className="text-green-600 font-medium flex items-center gap-1">
-								<ArrowUpRight className="h-3 w-3" />								
-								+2
-							</span>{" "}
-							ce mois
-						</p> */}
-						<div className="mt-3 flex items-center gap-2 text-xs">
-							<span className="text-green-600">{stats.activeLocataires} actifs</span>
-							<span className="text-muted-foreground">•</span>
-							<span className="text-muted-foreground">{stats.totalLocataires - stats.activeLocataires} inactifs</span>
-						</div>
+						<div className="text-2xl font-bold">{stats.totalTenants}</div>
+						<p className="mt-2 text-xs text-muted-foreground">{stats.activeTenants} actifs sur l&apos;organisation</p>
 					</CardContent>
 				</Card>
 
-				{/* Total Properties */}
-				{/* <Card className="overflow-hidden">
-					<CardHeader className="flex flex-row items-center justify-between">
-						<CardTitle className="text-sm font-medium">Biens</CardTitle>
+				<Card>
+					<CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+						<CardTitle className="text-sm font-medium">Propriétés</CardTitle>
 						<Building2 className="h-4 w-4 text-muted-foreground" />
 					</CardHeader>
 					<CardContent>
 						<div className="text-2xl font-bold">{stats.totalProperties}</div>
-						<p className="text-xs text-muted-foreground">
-							<span className="text-green-600 font-medium flex items-center gap-1">
-								<ArrowUpRight className="h-3 w-3" />
-								+8
-							</span>{" "}
-							ce mois
-						</p>
-						<div className="mt-3 flex items-center gap-2 text-xs">
-							<span className="text-green-600">142 occupés</span>
-							<span className="text-muted-foreground">•</span>
-							<span className="text-orange-600">14 vacants</span>
-						</div>
+						<p className="mt-2 text-xs text-muted-foreground">Biens enregistrés dans votre organisation</p>
 					</CardContent>
-				</Card> */}
+				</Card>
 
-				{/* Total Contracts */}
-				<Card className="overflow-hidden gap-2 ">
+				<Card>
 					<CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
 						<CardTitle className="text-sm font-medium">Contrats</CardTitle>
 						<FileText className="h-4 w-4 text-muted-foreground" />
 					</CardHeader>
 					<CardContent>
-						<div className="text-2xl font-bold">
-							{stats.totalContracts}
-						</div>
-						<div className="mt-3 flex items-center gap-2 text-xs">
-							<span className="text-green-600">{stats.activeContracts} actifs</span>
-							<span className="text-muted-foreground">•</span>
-							<span className="text-gray-600">{stats.totalContracts - stats.activeContracts} inactifs</span>
-						</div>
+						<div className="text-2xl font-bold">{stats.totalContracts}</div>
+						<p className="mt-2 text-xs text-muted-foreground">{stats.activeContracts} contrats actifs</p>
 					</CardContent>
 				</Card>
 
-				{/* Total impayer des loyers*/}
-				<Card className="overflow-hidden gap-3">
+				<Card>
 					<CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-						<div>
-							<CardTitle className="text-sm font-medium">Total des impayés</CardTitle>
-							{/* <CardDescription>Février 2026</CardDescription> */}
-						</div>
+						<CardTitle className="text-sm font-medium">Impayés</CardTitle>
 						<Wallet className="h-4 w-4 text-muted-foreground" />
 					</CardHeader>
 					<CardContent>
-						<div className="text-2xl font-bold">
-							{/* 0 F CFA */}
-							{stats.totalUnpaid.toLocaleString('fr-FR')} F CFA
-						</div>
+						<div className="text-2xl font-bold">{formatCurrency(stats.totalUnpaid)}</div>
+						<p className="mt-2 text-xs text-muted-foreground">Montant restant dû sur les loyers</p>
 					</CardContent>
 				</Card>
-
-				{/* Total Revenue total*/}
-				<Card className="overflow-hidden gap-3">
-					<CardHeader>
-						<div className="flex items-center justify-between">
-							<div>
-								<CardTitle className="text-sm font-medium">Revenu total</CardTitle>
-
-								{/* <CardDescription>Février 2026</CardDescription> */}
-							</div>
-							<Wallet className="h-4 w-4 text-muted-foreground" />
-						</div>
-					</CardHeader>
-					<CardContent>
-						<div className="text-2xl font-bold">
-							{stats.totalRevenue.toLocaleString('fr-FR')} F CFA
-						</div>
-					</CardContent>
-				</Card>
-
 			</div>
 
-			{/* Revenue & Quick Actions Row */}
-			<div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-				{/* Revenue Card */}
-				<Card className="col-span-2">
-					<CardHeader>
-						<div className="flex items-center justify-between">
-							<div>
-								<CardTitle>Notifications Importantes</CardTitle>
-								<CardDescription>Ce qui nécessite votre attention</CardDescription>
-							</div>
-							<AlertTriangle className="h-8 w-8 text-yellow-600" />
+			<div className="grid min-w-0 gap-4 lg:grid-cols-3">
+				<Card className="lg:col-span-2">
+					<CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+						<div>
+							<CardTitle className="flex items-center gap-2">
+								<AlertTriangle className="h-5 w-5 text-amber-500" />
+								Notifications importantes
+							</CardTitle>
+							<CardDescription>Les éléments qui nécessitent votre attention.</CardDescription>
 						</div>
+						<Button variant="outline" size="sm" asChild>
+							<Link href="/notifications">Voir toutes</Link>
+						</Button>
 					</CardHeader>
 					<CardContent>
-						<div className="space-y-4">
-							{/* Placeholder: notifications pas encore implémentées */}
-							<div className="flex items-center gap-3 p-3 rounded-md bg-muted border-l-4 border-muted-foreground/30">
-								<AlertTriangle className="h-6 w-6 text-muted-foreground" />
-								<div className="flex-1">
-									<div className="font-medium text-muted-foreground">Aucune notification</div>
-									<div className="text-xs text-muted-foreground">Aucune notification importante n’est disponible pour le moment.</div>
-								</div>
+						{importantNotifications.length ? (
+							<div className="space-y-3">
+								{importantNotifications.map((notification) => {
+									const critical = notification.severity === "critical";
+									return (
+										<div key={notification.id} className="flex flex-col gap-3 rounded-xl border p-3 sm:flex-row sm:items-center">
+											<div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${critical ? "bg-red-100 text-red-600 dark:bg-red-950/40" : "bg-amber-100 text-amber-600 dark:bg-amber-950/40"}`}>
+												{critical ? <AlertCircle className="h-5 w-5" /> : <Clock3 className="h-5 w-5" />}
+											</div>
+											<div className="min-w-0 flex-1">
+												<div className="flex flex-wrap items-center gap-2">
+													<p className="font-medium">{notification.title}</p>
+													<Badge variant={critical ? "destructive" : "warning"}>{critical ? "Urgent" : "À surveiller"}</Badge>
+												</div>
+												<p className="mt-1 break-words text-sm text-muted-foreground">{notification.description}</p>
+												<p className="mt-1 text-xs text-muted-foreground">{formatDateTime(notification.date)}</p>
+											</div>
+											<Button variant="ghost" size="sm" className="shrink-0" asChild>
+												<Link href={notification.href}>Voir</Link>
+											</Button>
+										</div>
+									);
+								})}
 							</div>
-		
-						</div>
+						) : (
+							<div className="flex flex-col items-center justify-center rounded-xl border border-dashed p-8 text-center">
+								<CheckCircle2 className="h-10 w-10 text-emerald-500" />
+								<p className="mt-3 font-medium">Tout est en ordre</p>
+								<p className="mt-1 text-sm text-muted-foreground">Aucune alerte importante à traiter actuellement.</p>
+							</div>
+						)}
 					</CardContent>
 				</Card>
 
-				{/* Quick Actions */}
 				<Card>
 					<CardHeader>
-						<CardTitle>Actions Rapides</CardTitle>
-						<CardDescription>Tâches administratives courantes</CardDescription>
+						<CardTitle>Actions rapides</CardTitle>
+						<CardDescription>Accès direct aux tâches courantes.</CardDescription>
 					</CardHeader>
-					<CardContent className="space-y-2">
-						<Button variant="outline" size="sm" className="w-full justify-start" asChild>
-							<Link href="/admin/tenants/new">
-								<User className="mr-2 h-4 w-4" />
-								Ajouter un locataire
-							</Link>
+					<CardContent className="grid gap-2 sm:grid-cols-2 lg:grid-cols-1">
+						<Button variant="outline" className="w-full justify-start" asChild>
+							<Link href="/admin/tenants/new"><Users className="mr-2 h-4 w-4" />Ajouter un locataire</Link>
 						</Button>
-						<Button variant="outline" size="sm" className="w-full justify-start" asChild>
-							<Link href="/admin/contracts/new">
-								<FileText className="mr-2 h-4 w-4" />
-								Ajouter un contrat
-							</Link>
+						<Button variant="outline" className="w-full justify-start" asChild>
+							<Link href="/admin/properties/new"><Building2 className="mr-2 h-4 w-4" />Ajouter un bien</Link>
 						</Button>
-						{/* <Button variant="outline" size="sm" className="w-full justify-start" asChild>
-							<Link href="#">
-								<TrendingUp className="mr-2 h-4 w-4" />
-								Voir les rapports
-							</Link>
+						<Button variant="outline" className="w-full justify-start" asChild>
+							<Link href="/admin/contracts/new"><FileText className="mr-2 h-4 w-4" />Ajouter un contrat</Link>
 						</Button>
-						<Button variant="outline" size="sm" className="w-full justify-start" asChild>
-							<Link href="#">
-								<Shield className="mr-2 h-4 w-4" />
-								Paramètres système
-							</Link>
-						</Button> */}
+						<Button variant="outline" className="w-full justify-start" asChild>
+							<Link href="/admin/invoices"><ReceiptText className="mr-2 h-4 w-4" />Gérer les factures</Link>
+						</Button>
 					</CardContent>
 				</Card>
 			</div>
 
-			{/* System Health & Recent Activity */}
-			<div className="grid gap-4 md:grid-cols-2">
-				{/* System Metrics */}
-				{/* <Card>
-					<CardHeader>
-						<CardTitle>État du Système</CardTitle>
-						<CardDescription>Métriques de performance en temps réel</CardDescription>
-					</CardHeader>
-					<CardContent>
-						<div className="space-y-4">
-							{systemMetrics.map((metric, index) => (
-								<div key={index} className="flex items-center justify-between">
-									<div className="flex items-center gap-2">
-										<div className={`h-2 w-2 rounded-full ${metric.status === 'good' ? 'bg-green-500' : metric.status === 'warning' ? 'bg-yellow-500' : 'bg-red-500'
-											}`}>
-										</div>
-										<span className="text-sm font-medium">{metric.label}</span>
-									</div>
-									<div className="flex items-center gap-2">
-										<span className="text-sm font-bold">{metric.value}</span>
-										<Badge variant="outline" className={`text-xs ${metric.trend.startsWith('+') ? 'text-green-600 border-green-600' :
-											metric.trend.startsWith('-') ? 'text-red-600 border-red-600' :
-												'text-gray-600'
-											}`}>
-											{metric.trend}
-										</Badge>
-									</div>
-								</div>
-							))}
+			<div className="grid min-w-0 gap-4 lg:grid-cols-2">
+				<Card className="min-w-0">
+					<CardHeader className="flex flex-row items-center justify-between gap-3">
+						<div>
+							<CardTitle>Paiements récents</CardTitle>
+							<CardDescription>Les 4 derniers paiements de loyer confirmés.</CardDescription>
 						</div>
-					</CardContent>
-				</Card> */}
-
-				{/* Recent Payment */}
-				<Card >
-					<CardHeader>
-						<CardTitle className="flex items-center justify-between">
-							<span>Paiements récents</span>
-							<Button variant="ghost" size="sm" className="text-xs px-2 py-1" asChild>
-								<Link href="#" tabIndex={-1}>
-									Voir tout
-								</Link>
-							</Button>
-						</CardTitle>
-						<CardDescription>Derniers paiements enregistrés dans le système</CardDescription>
+						<Button variant="ghost" size="sm" asChild>
+							<Link href="/admin/payments">Voir tout<ArrowUpRight className="ml-1 h-3.5 w-3.5" /></Link>
+						</Button>
 					</CardHeader>
 					<CardContent>
-						{recentPayments?.length > 0 ? (
-							<div className="divide-y divide-gray-100">
-								{recentPayments.map((payment) => (
-									<div
-										key={payment.id}
-										className="flex items-center py-3 gap-3 last:pb-0"
-									>
-										<div className="flex-shrink-0">
-											<div
-												className={`flex items-center justify-center w-8 h-8 rounded-full shadow-sm
-													${payment.status === 'paid'
-														? 'bg-green-100'
-														: 'bg-yellow-100'
-													}`}
-											>
-												{payment.status === 'paid' ? (
-													<Check className="h-4 w-4 text-green-600" />
-												) : (
-													<Clock className="h-4 w-4 text-yellow-600" />
-												)}
+						{recentPayments.length ? (
+							<div className="space-y-2">
+								{recentPayments.map((payment) => {
+									const amount = Number(payment.amount) || 0;
+									return (
+										<Link key={payment.id} href={`/settings/billing/transactions/${payment.id}`} className="flex min-w-0 items-center gap-3 rounded-xl border p-3 transition-colors hover:bg-muted/50">
+											<div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-600 dark:bg-emerald-950/40"><CheckCircle2 className="h-4 w-4" /></div>
+											<div className="min-w-0 flex-1">
+												<p className="truncate text-sm font-medium">{getTenantName(payment.invoice)}</p>
+												<p className="truncate text-xs text-muted-foreground">{payment.invoice?.invoiceNumber ?? `Facture #${payment.invoiceId}`} · {formatDateTime(payment.completedAt ?? payment.initiatedAt)}</p>
 											</div>
-										</div>
-										<div className="flex-1 min-w-0">
-											<p className="text-sm font-medium truncate">
-												{payment.contractAddress}
-											</p>
-											<div className="flex items-center gap-2 mt-0.5">
-												<span className="text-xs text-muted-foreground truncate">
-													{payment.tenantName}
-												</span>
-												<span className="text-xs text-muted-foreground">•</span>
-												<span className="text-xs text-muted-foreground">
-													{new Date(payment.date).toLocaleDateString("fr-FR")}
-												</span>
+											<div className="shrink-0 text-right">
+												<p className="font-semibold">{formatCurrency(amount)}</p>
+												<p className="text-xs text-muted-foreground">{paymentMethodLabels[payment.method as PaymentMethodType] ?? payment.method}</p>
 											</div>
+										</Link>
+									);
+								})}
+							</div>
+						) : (
+							<div className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">Aucun paiement récent.</div>
+						)}
+					</CardContent>
+				</Card>
+
+				<Card className="min-w-0">
+					<CardHeader className="flex flex-row items-center justify-between gap-3">
+						<div>
+							<CardTitle>Dernières factures</CardTitle>
+							<CardDescription>Les 4 dernières factures de loyer créées.</CardDescription>
+						</div>
+						<Button variant="ghost" size="sm" asChild>
+							<Link href="/admin/invoices">Voir tout<ArrowUpRight className="ml-1 h-3.5 w-3.5" /></Link>
+						</Button>
+					</CardHeader>
+					<CardContent>
+						{recentInvoices.length ? (
+							<div className="space-y-2">
+								{recentInvoices.map((invoice) => (
+									<div key={invoice.id} className="flex min-w-0 items-center gap-3 rounded-xl border p-3">
+										<div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-muted"><ReceiptText className="h-4 w-4 text-muted-foreground" /></div>
+										<div className="min-w-0 flex-1">
+											<p className="truncate text-sm font-medium">{invoice.invoiceNumber}</p>
+											<p className="truncate text-xs text-muted-foreground">{getTenantName(invoice)} · échéance {formatDateTime(invoice.dueDate)}</p>
 										</div>
-										<div
-											className={`text-base font-semibold ml-3
-												${payment.status === 'paid' ? 'text-green-700' : 'text-yellow-700'}
-												text-right min-w-[105px]`}
-										>
-											{payment.amount.toLocaleString("fr-FR")} <span className="text-xs font-normal text-muted-foreground">F CFA</span>
+										<div className="shrink-0 text-right">
+											<p className="font-semibold">{formatCurrency(Number(invoice.amountDue) || 0)}</p>
+											<Badge variant={getInvoiceStatusVariant(invoice.status)}>{getInvoiceStatusLabel(invoice.status)}</Badge>
 										</div>
 									</div>
 								))}
 							</div>
 						) : (
-							<div className="flex flex-col items-center justify-center py-8 text-center text-muted-foreground">
-								<Wallet className="h-10 w-10 mb-2 opacity-50" />
-								<p className="text-sm">Aucun paiement récent trouvé.</p>
-							</div>
+							<div className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">Aucune facture récente.</div>
 						)}
-					</CardContent>
-				</Card>
-				{/* Recent Activity */}
-				<Card>
-					<CardHeader>
-						<CardTitle>Activité Récente</CardTitle>
-						<CardDescription>Dernières actions dans le système</CardDescription>
-					</CardHeader>
-					<CardContent>
-						<div className="space-y-4">
-							{recentActivity.map((activity) => (
-								<div key={activity.id} className="flex items-start gap-3">
-									<div className={`mt-0.5 rounded-full p-1 ${activity.type === 'success' ? 'bg-green-100 text-green-600' :
-										activity.type === 'warning' ? 'bg-yellow-100 text-yellow-600' :
-											activity.type === 'error' ? 'bg-red-100 text-red-600' :
-												'bg-blue-100 text-blue-600'
-										}`}>
-										{activity.type === 'success' && <CheckCircle className="h-3 w-3" />}
-										{activity.type === 'warning' && <AlertTriangle className="h-3 w-3" />}
-										{activity.type === 'error' && <XCircle className="h-3 w-3" />}
-										{activity.type === 'info' && <Activity className="h-3 w-3" />}
-									</div>
-									<div className="flex-1 space-y-1">
-										<p className="text-sm font-medium leading-none">{activity.action}</p>
-										<p className="text-xs text-muted-foreground">{activity.user}</p>
-									</div>
-									<div className="flex items-center gap-1 text-xs text-muted-foreground">
-										<Clock className="h-3 w-3" />
-										{activity.time}
-									</div>
-								</div>
-							))}
-						</div>
 					</CardContent>
 				</Card>
 			</div>
 
-			{/* Alerts & Notifications */}
-			{/* <Card>
-				<CardHeader>
-					<CardTitle>Alertes & Notifications</CardTitle>
-					<CardDescription>Actions requises et informations importantes</CardDescription>
-				</CardHeader>
-				<CardContent>
-					<div className="space-y-3">
-						<div className="flex items-center gap-3 p-3 rounded-lg bg-yellow-50 border border-yellow-200">
-							<AlertTriangle className="h-5 w-5 text-yellow-600 flex-shrink-0" />
-							<div className="flex-1">
-								<p className="text-sm font-medium text-yellow-800">3 paiements en retard</p>
-								<p className="text-xs text-yellow-700">Requiert une attention immédiate</p>
-							</div>
-							<Button variant="outline" size="sm" className="border-yellow-300 text-yellow-700 hover:bg-yellow-100" asChild>
-								<Link href="/dashboard/payments">Voir</Link>
-							</Button>
-						</div>
-
-						<div className="flex items-center gap-3 p-3 rounded-lg bg-blue-50 border border-blue-200">
-							<Users className="h-5 w-5 text-blue-600 flex-shrink-0" />
-							<div className="flex-1">
-								<p className="text-sm font-medium text-blue-800">5 utilisateurs à valider</p>
-								<p className="text-xs text-blue-700">Demandes d&apos;inscription en attente</p>
-							</div>
-							<Button variant="outline" size="sm" className="border-blue-300 text-blue-700 hover:bg-blue-100" asChild>
-								<Link href="/admin-panel/users">Voir</Link>
-							</Button>
-						</div>
-					</div>
-				</CardContent>
-			</Card> */}
+			{isLoading && <p className="text-center text-xs text-muted-foreground">Actualisation des données du tableau de bord…</p>}
 		</div>
 	);
 }

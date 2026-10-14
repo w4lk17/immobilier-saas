@@ -20,7 +20,7 @@ export default async function TenantLayout({
 		<RoleGuard allowedRoles={[UserRole.TENANT]}>
 			<SidebarProvider defaultOpen={defaultOpen}>
 				<AppSidebar roleVariant="tenant" />
-				<SidebarInset>
+				<SidebarInset className="min-w-0 overflow-x-hidden">
 					<header className="bg-background sticky inset-x-0 top-0 isolate z-10 flex shrink-0 items-center gap-2 border-b">
 						<div className="flex h-14 w-full items-center gap-2 px-4">
 							<SidebarTrigger className="-ml-1.5" />
@@ -35,9 +35,9 @@ export default async function TenantLayout({
 							</div>
 						</div>
 					</header>
-					<div className="container-wrapper section-soft flex flex-1 flex-col pb-6">
-						<div className="theme-container flex scroll-mt-20 flex-col">
-							<div className="bg-background flex flex-col overflow-hidden rounded-lg m-4 border bg-clip-padding md:flex-1 xl:rounded-xl">
+					<div className="container-wrapper section-soft flex min-w-0 flex-1 flex-col pb-6">
+						<div className="theme-container flex min-w-0 scroll-mt-20 flex-col">
+							<div className="bg-background m-4 flex min-w-0 flex-col overflow-hidden rounded-lg border bg-clip-padding md:flex-1 xl:rounded-xl">
 								{children}
 							</div>
 						</div>

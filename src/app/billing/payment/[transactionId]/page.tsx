@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
+import { useAuth } from '@/features/auth/hooks/useAuth';
 import { useMemo } from 'react';
 import {
   AlertCircle,
@@ -56,6 +57,7 @@ function formatDate(value?: string | null) {
 export default function BillingPaymentStatusPage() {
   const params = useParams<{ transactionId: string }>();
   const router = useRouter();
+  const { user } = useAuth();
   const transactionId = useMemo(() => {
     const raw = params?.transactionId;
     const parsed = Number(Array.isArray(raw) ? raw[0] : raw);
@@ -67,6 +69,16 @@ export default function BillingPaymentStatusPage() {
   const mockSuccess = useSimulateMockPaymentSuccess();
 
   const transaction = payment.data;
+  const defaultBackHref =
+    user?.role === 'TENANT'
+      ? '/tenant-portal/my-payments'
+      : user?.role === 'OWNER'
+        ? '/owner-portal/my-payments'
+        : user?.role === 'MANAGER'
+          ? '/manager/payments'
+          : user?.role === 'ADMIN'
+            ? '/admin/payments'
+            : '/settings/billing';
   const isPending =
     transaction?.status === PaymentTransactionStatus.PENDING ||
     transaction?.status === PaymentTransactionStatus.PROCESSING;
@@ -83,7 +95,7 @@ export default function BillingPaymentStatusPage() {
           </CardHeader>
           <CardContent>
             <Button asChild>
-              <Link href="/settings/billing">Retour à la facturation</Link>
+              <Link href={defaultBackHref}>Retour</Link>
             </Button>
           </CardContent>
         </Card>
@@ -118,7 +130,7 @@ export default function BillingPaymentStatusPage() {
               Réessayer
             </Button>
             <Button asChild variant="outline">
-              <Link href="/settings/billing">Retour à la facturation</Link>
+              <Link href={defaultBackHref}>Retour</Link>
             </Button>
           </CardContent>
         </Card>
@@ -129,6 +141,9 @@ export default function BillingPaymentStatusPage() {
   const amount = Number(transaction.amount);
   const invoice = transaction.invoice;
   const status = transaction.status;
+  const isSubscription = invoice.type === 'SUBSCRIPTION';
+  const canSimulateMock = user?.role === 'ADMIN' || user?.role === 'OWNER' || user?.role === 'SUPER_ADMIN';
+  const backHref = isSubscription ? '/settings/billing' : defaultBackHref;
 
   const verifyNow = async () => {
     await verify.mutateAsync(transaction.id);
@@ -145,9 +160,9 @@ export default function BillingPaymentStatusPage() {
       <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
         <div className="flex items-center justify-between gap-3">
           <Button variant="ghost" asChild>
-            <Link href="/settings/billing">
+            <Link href={backHref}>
               <ArrowLeft className="size-4" />
-              Facturation
+              {isSubscription ? 'Facturation' : 'Paiements de loyer'}
             </Link>
           </Button>
           <div className="flex items-center gap-2 text-xs text-muted-foreground">
@@ -209,7 +224,7 @@ export default function BillingPaymentStatusPage() {
               <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800 dark:border-emerald-900/50 dark:bg-emerald-950/30 dark:text-emerald-200">
                 <div className="font-semibold">Paiement confirmé</div>
                 <div className="mt-1">
-                  La facture est enregistrée comme payée et votre abonnement a été mis à jour.
+                  {isSubscription ? 'La facture est enregistrée comme payée et votre abonnement a été mis à jour.' : 'La facture de loyer est enregistrée comme payée.'}
                 </div>
                 {transaction.completedAt && (
                   <div className="mt-2 text-xs opacity-80">
@@ -272,7 +287,7 @@ export default function BillingPaymentStatusPage() {
                 </Button>
               )}
 
-              {isPending && transaction.provider === PaymentProvider.MOCK && (
+              {isPending && transaction.provider === PaymentProvider.MOCK && canSimulateMock && (
                 <Button onClick={simulateMockSuccess} disabled={mockSuccess.isPending}>
                   {mockSuccess.isPending && <Loader2 className="size-4 animate-spin" />}
                   Simuler le paiement réussi
@@ -281,27 +296,35 @@ export default function BillingPaymentStatusPage() {
 
               {isTerminal && status !== PaymentTransactionStatus.SUCCESS && (
                 <Button asChild>
-                  <Link href="/settings/billing">Revenir à l’abonnement</Link>
+                  <Link href={backHref}>{isSubscription ? 'Revenir à l’abonnement' : 'Revenir aux paiements'}</Link>
                 </Button>
               )}
 
               {status === PaymentTransactionStatus.SUCCESS && (
                 <>
-                  <Button asChild variant="outline">
-                    <Link href={`/settings/billing/transactions/${transaction.id}`}>
-                      Voir le détail de la transaction
-                    </Link>
-                  </Button>
-                  <Button onClick={() => router.push('/settings/billing')}>
-                    Voir mon abonnement
-                  </Button>
+                  {isSubscription ? (
+                    <>
+                      <Button asChild variant="outline">
+                        <Link href={`/settings/billing/transactions/${transaction.id}`}>
+                          Voir le détail de la transaction
+                        </Link>
+                      </Button>
+                      <Button onClick={() => router.push('/settings/billing')}>
+                        Voir mon abonnement
+                      </Button>
+                    </>
+                  ) : (
+                    <Button onClick={() => router.push(backHref)}>
+                      Retour aux paiements
+                    </Button>
+                  )}
                 </>
               )}
 
               {isTerminal && status !== PaymentTransactionStatus.SUCCESS && (
                 <Button asChild variant="outline">
-                  <Link href="/settings/billing/transactions">
-                    Historique des paiements
+                  <Link href={isSubscription ? '/settings/billing/transactions' : backHref}>
+                    {isSubscription ? 'Historique des paiements' : 'Historique des paiements de loyer'}
                   </Link>
                 </Button>
               )}
