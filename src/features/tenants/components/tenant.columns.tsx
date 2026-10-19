@@ -24,26 +24,28 @@ import {
 	AlertDialogHeader,
 	AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { MoreVertical, Edit3, Trash2, LucideReceiptText, Eye,  } from "lucide-react";
-import { useDeleteTenant } from '../hooks/useTenants.hooks';
+import { MoreVertical, Edit3, Trash2, LucideReceiptText, Eye, CheckCircle2, } from "lucide-react";
+import { useUpdateTenantStatus } from '../hooks/useTenants.hooks';
 import { DataTableColumnHeader } from "@/components/shared/DataTable/data-table-column-header";
 // import { TenantActions } from "./tenant-actions";
 import { FrontendTenant } from "@/types";
 import { formatPhone } from "@/lib/utils";
-import { Switch } from "@/components/ui/switch";
-import { getStatusBadge, getStatusTextColor } from "@/lib/statusHelpers";
 import { Badge } from "@/components/ui/badge";
 function TenantActions({ row, table }: { row: Row<FrontendTenant>, table: any }) {
 	const tenant = row.original;
-	const { mutate: deleteTenant, isPending } = useDeleteTenant();
+	const mode = table.options.meta?.mode === 'manager' ? 'manager' : 'admin';
+	const isAdmin = mode === 'admin';
+	const { mutate: updateStatus, isPending } = useUpdateTenantStatus();
 	const [isDropdownOpen, setIsDropdownOpen] = useState(false);
 	const [isAlertOpen, setIsAlertOpen] = useState(false);
 
-	const handleDelete = () => {
-		deleteTenant(tenant.id);
+	const handleDeactivate = () => {
+		updateStatus({ id: tenant.id, isActive: false });
 		setIsDropdownOpen(false); // close dropdown after deletion
 		setIsAlertOpen(false);
 	}
+
+	const handleActivate = () => updateStatus({ id: tenant.id, isActive: true });
 
 	const openViewModal = () => {
 		table?.options?.meta?.viewDetails?.(tenant);
@@ -70,45 +72,47 @@ function TenantActions({ row, table }: { row: Row<FrontendTenant>, table: any })
 					<DropdownMenuItem onClick={openViewModal} className="flex w-full items-center cursor-pointer">
 						<Eye className="mr-2 h-4 w-4" /> Détails
 					</DropdownMenuItem>
-					
-					<DropdownMenuItem asChild>
+
+					{isAdmin && <DropdownMenuItem asChild>
 						<Link href={`/admin/tenants/${tenant.id}/edit`} className="flex w-full items-center cursor-pointer"	>
 							<Edit3 className="mr-2 h-4 w-4" /> Modifier
 						</Link>
-					</DropdownMenuItem>
-					<DropdownMenuItem asChild>
-						<Link href={`/admin/tenants/${tenant.id}/payments`} className="flex w-full items-center cursor-pointer"		
-						onClick={() => setIsDropdownOpen(false)}>
+					</DropdownMenuItem>}
+					{isAdmin && <DropdownMenuItem asChild>
+						<Link href={`/admin/tenants/${tenant.id}/payments`} className="flex w-full items-center cursor-pointer"
+							onClick={() => setIsDropdownOpen(false)}>
 							<LucideReceiptText className="mr-2 h-4 w-4" /> Paiements
 						</Link>
-					</DropdownMenuItem>
+					</DropdownMenuItem>}
 
-					<DropdownMenuSeparator />
-					<DropdownMenuItem
+					{isAdmin && <DropdownMenuSeparator />}
+					{isAdmin && (tenant.isActive ? <DropdownMenuItem
 						className="text-destructive focus:text-destructive focus:bg-destructive/10 cursor-pointer"
 						onClick={() => {
 							setIsAlertOpen(true);
 							setIsDropdownOpen(false);
 						}}
 					>
-						<Trash2 className="mr-2 h-4 w-4" /> Supprimer
-					</DropdownMenuItem>
+						<Trash2 className="mr-2 h-4 w-4" /> Désactiver
+					</DropdownMenuItem> : <DropdownMenuItem onClick={handleActivate} disabled={isPending}>
+						<CheckCircle2 className="mr-2 h-4 w-4" /> Réactiver
+					</DropdownMenuItem>)}
 				</DropdownMenuContent>
 			</DropdownMenu>
 
 			<AlertDialog open={isAlertOpen} onOpenChange={setIsAlertOpen}>
 				<AlertDialogContent>
 					<AlertDialogHeader>
-						<AlertDialogTitle>Supprimer ce locataire ?</AlertDialogTitle>
-						<AlertDialogDescription>Cette action est irréversible et supprimera le profil locataire. Ses contrats et paiements pourraient être affectés.</AlertDialogDescription>
+						<AlertDialogTitle>Désactiver ce locataire ?</AlertDialogTitle>
+						<AlertDialogDescription>Le compte sera désactivé, mais les contrats, factures et paiements seront conservés.</AlertDialogDescription>
 					</AlertDialogHeader>
 					<AlertDialogFooter>
 						<AlertDialogCancel>Annuler</AlertDialogCancel>
-						<AlertDialogAction onClick={handleDelete}
+						<AlertDialogAction onClick={handleDeactivate}
 							className={buttonVariants({ variant: "destructive" })}
 							disabled={isPending}
 						>
-							{isPending ? "Suppression..." : "Confirmer"}
+							{isPending ? "Désactivation..." : "Confirmer la désactivation"}
 						</AlertDialogAction>
 					</AlertDialogFooter>
 				</AlertDialogContent>
@@ -164,7 +168,7 @@ export const tenantColumns: ColumnDef<TenantRow>[] = [
 	// 	);
 	// },
 	// enableSorting: false,
-  // },
+	// },
 	{
 		id: "status",
 		header: ({ column }) => <DataTableColumnHeader column={column} title="Statut" />,
@@ -176,7 +180,7 @@ export const tenantColumns: ColumnDef<TenantRow>[] = [
 		},
 		enableSorting: false,
 	},
-	
+
 	{
 		id: "actions",
 		cell: ({ row, table }) => <TenantActions row={row} table={table} />,

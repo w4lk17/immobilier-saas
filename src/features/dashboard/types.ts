@@ -55,6 +55,7 @@ export type OwnerDashboardData = {
 	totalProperties: number;
 	occupiedProperties: number;
 	vacantProperties: number;
+	maintenanceProperties: number;
 	occupancyRate: number;
 	activeTenants: number;
 	activeContracts: number;
@@ -77,6 +78,7 @@ export type TenantDashboardData = {
 		surface: number;
 		roomCount: number;
 		owner?: { name: string; phone?: string | null };
+		leaseStatus: string;
 		leaseStart: string;
 		leaseEnd?: string | null;
 	} | null;

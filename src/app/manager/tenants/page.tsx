@@ -1,11 +1,9 @@
 "use client";
 
-import { Download, Terminal } from "lucide-react";
-import Link from "next/link";
+import { Terminal } from "lucide-react";
 
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
 import { TenantList } from "@/features/tenants/components/TenantList";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { Permission, hasPermission } from "@/lib/permissions";
@@ -51,18 +49,12 @@ export default function ManagerTenantsPage() {
 				<div className="flex flex-col gap-1">
 					<h2 className="text-2xl font-bold tracking-tight">Locataires</h2>
 					<p className="text-muted-foreground">
-						Gérez les locataires des biens
+						Consultez les locataires liés aux contrats que vous gérez
 					</p>
 				</div>
-				<div className="flex items-center gap-2">
-					<Button variant="outline"
-						onClick={() => { alert("Fonctionnalité d'export PDF à implémenter !"); }}
-					>
-						<Download /> Exporter
-					</Button>
-				</div>
+
 			</div>
-			<TenantList tenants={tenants || []} />
+			<TenantList tenants={tenants || []} mode="manager" />
 		</div>
 	);
 }

@@ -3,12 +3,10 @@
 import type { ReactNode } from "react";
 import {
 	CalendarDays,
-	MapPin,
 	ShieldCheck,
 	User,
 	Users,
 	Briefcase,
-	Download,
 } from "lucide-react";
 
 import {
@@ -28,6 +26,7 @@ import { formatPhone } from "@/lib/utils";
 import { FrontendTenant } from "@/types";
 
 interface TenantDetailsModalProps {
+	showSensitiveSections?: boolean;
 	tenant: FrontendTenant | null;
 	isOpen: boolean;
 	onOpenChange: (isOpen: boolean) => void;
@@ -73,7 +72,7 @@ function Section({ title, icon, children }: SectionProps) {
 	);
 }
 
-export function TenantDetailsModal({ tenant, isOpen, onOpenChange }: TenantDetailsModalProps) {
+export function TenantDetailsModal({ tenant, isOpen, onOpenChange, showSensitiveSections = true }: TenantDetailsModalProps) {
 	if (!tenant) return null;
 
 	const fullName =
@@ -108,7 +107,7 @@ export function TenantDetailsModal({ tenant, isOpen, onOpenChange }: TenantDetai
 							</div>
 							<div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
 								{/* <span>ID : #{tenant.id}</span> */}
-								<span>Né(e) le : {formatOptionalDate(tenant.dateOfBirth)}</span>
+								{showSensitiveSections && <span>Né(e) le : {formatOptionalDate(tenant.dateOfBirth)}</span>}
 								<span>Créé le : {formatDateTime(tenant.createdAt)}</span>
 							</div>
 						</div>
@@ -123,12 +122,12 @@ export function TenantDetailsModal({ tenant, isOpen, onOpenChange }: TenantDetai
 							<DetailItem label="Nom complet" value={fullName} />
 							<DetailItem label="Téléphone" value={phone} />
 							<DetailItem label="E-mail" value={tenant.email} />
-							<DetailItem label="Adresse actuelle" value={tenant.address} />
-							<DetailItem label="Ancienne adresse" value={tenant.tenantProfile?.oldAddress} />
+							{showSensitiveSections && <DetailItem label="Adresse actuelle" value={tenant.address} />}
+							{showSensitiveSections && <DetailItem label="Ancienne adresse" value={tenant.tenantProfile?.oldAddress} />}
 						</div>
 					</Section>
 
-					<Section title="Identité" icon={<ShieldCheck className="h-4 w-4" />}>
+					{showSensitiveSections && <Section title="Identité" icon={<ShieldCheck className="h-4 w-4" />}>
 						<div className="grid gap-4 sm:grid-cols-2 sm:gap-x-8 sm:gap-y-5">
 							<DetailItem
 								label="Date de naissance"
@@ -137,21 +136,21 @@ export function TenantDetailsModal({ tenant, isOpen, onOpenChange }: TenantDetai
 							<DetailItem label="Type de pièce" value={tenant.identityDocumentType} />
 							<DetailItem label="Numéro de pièce" value={tenant.identityDocumentNumber} />
 						</div>
-					</Section>
+					</Section>}
 
-					<Section title="Activité professionnelle" icon={<Briefcase className="h-4 w-4" />}>
+					{showSensitiveSections && <Section title="Activité professionnelle" icon={<Briefcase className="h-4 w-4" />}>
 						<div className="grid gap-4 sm:grid-cols-2 sm:gap-x-8 sm:gap-y-5">
 							<DetailItem label="Profession" value={tenant.occupation} />
 							<DetailItem label="Lieu de travail" value={tenant.workPlace} />
 						</div>
-					</Section>
+					</Section>}
 
-					<Section title="Contact d'urgence" icon={<Users className="h-4 w-4" />}>
+					{showSensitiveSections && <Section title="Contact d'urgence" icon={<Users className="h-4 w-4" />}>
 						<div className="grid gap-4 sm:grid-cols-2 sm:gap-x-8 sm:gap-y-5">
 							<DetailItem label="Personne à prévenir" value={emergencyContactName} />
 							<DetailItem label="Téléphone" value={emergencyContactPhone} />
 						</div>
-					</Section>
+					</Section>}
 
 					<Section title="Suivi du dossier" icon={<CalendarDays className="h-4 w-4" />}>
 						<div className="grid gap-4 sm:grid-cols-2 sm:gap-x-8 sm:gap-y-5">
@@ -168,7 +167,7 @@ export function TenantDetailsModal({ tenant, isOpen, onOpenChange }: TenantDetai
 				<Separator />
 
 				<DialogFooter className="px-6 py-4 sm:px-8">
-						{/* <Button variant="outline" disabled>
+					{/* <Button variant="outline" disabled>
 							<Download className="h-4 w-4" />
 							Export PDF bientôt
 						</Button> */}

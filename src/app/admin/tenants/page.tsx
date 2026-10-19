@@ -15,7 +15,6 @@ export default function TenantsPage() {
 	const { user } = useAuth();
 
 	const canRead = user && hasPermission(user.role, Permission.TENANTS_READ);
-	const canCreate = user && hasPermission(user.role, Permission.TENANTS_CREATE);
 
 	if (!canRead) {
 		return (

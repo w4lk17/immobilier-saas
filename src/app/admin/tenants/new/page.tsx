@@ -19,23 +19,39 @@ export default function NewTenantPage() {
 
 	const handleSubmit = async (data: TenantFormData) => {
 		await createTenant(data, {
-			onSuccess(data) {
-				toast.success(
-					"Locataire créé avec succès. Un email lui a été envoyé.",
-					{
-						duration: 8000,
+			onSuccess(createdTenant) {
+				if (createdTenant.temporaryPassword) {
+					toast.success(`Locataire créé. Mot de passe temporaire : ${createdTenant.temporaryPassword}`, {
+						duration: 20000,
+						description: "Aucun e-mail n’a été envoyé. Transmettez ce mot de passe par un canal sûr ; le locataire devra également vérifier son numéro de téléphone avant de se connecter.",
 						action: {
-							label: "Créer son bail →",
+							label: "Copier",
 							onClick: () => {
-								if (!data.id) {
-									toast.error("Profil locataire introuvable pour générer le bail.");
-									return;
-								}
-								router.push(`/admin/contracts/new?tenantId=${data.id}`);
+								void navigator.clipboard.writeText(createdTenant.temporaryPassword!).then(
+									() => toast.success("Mot de passe copié."),
+									() => toast.error("Copie impossible. Sélectionnez le mot de passe dans la notification.")
+								);
+							},
+						},
+					});
+				} else {
+					toast.success("Locataire créé avec succès.", { duration: 8000 });
+				}
+
+				toast("Création du bail", {
+					description: "Vous pouvez maintenant associer un contrat au locataire.",
+					duration: 10000,
+					action: {
+						label: "Créer son bail",
+						onClick: () => {
+							if (!createdTenant.id) {
+								toast.error("Profil locataire introuvable pour générer le bail.");
+								return;
 							}
-						}
-					}
-				);
+							router.push(`/admin/contracts/new?tenantId=${createdTenant.id}`);
+						},
+					},
+				});
 				queryClient.invalidateQueries({ queryKey: TENANT_QUERY_KEY.lists() });
 				router.push("/admin/tenants");
 			}

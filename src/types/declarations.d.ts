@@ -2,6 +2,9 @@ import "@tanstack/react-table";
 
 declare module "@tanstack/react-table" {
   interface TableMeta<TData extends unknown> {
+    // Mode d'affichage optionnel pour les tableaux partagés Admin/Manager.
+    mode?: 'admin' | 'manager';
+
     // Générique pour voir les détails d'une ligne (utilisé par User, Expense, etc.)
     viewDetails?: (rowData: TData) => void;
 

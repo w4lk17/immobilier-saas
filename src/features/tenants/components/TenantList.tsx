@@ -7,34 +7,30 @@ import { DataTable } from '@/components/shared/DataTable/DataTable';
 import { DataTableEmptyState } from '@/components/shared/DataTable/DataTableEmptyState';
 import { tenantColumns } from './tenant.columns';
 import { TenantDetailsModal } from './TenantDetailsModal';
-import { useUpdateTenantStatus } from '../hooks/useTenants.hooks';
+import { useTenant } from '../hooks/useTenants.hooks';
 
 interface TenantListProps {
 	tenants: FrontendTenant[];
+	mode?: 'admin' | 'manager';
 }
 
-export function TenantList({ tenants }: TenantListProps) {
+export function TenantList({ tenants, mode = 'admin' }: TenantListProps) {
+	const isAdmin = mode === 'admin';
 	const [isModalOpen, setIsModalOpen] = useState(false);
 	const [selectedTenant, setSelectedTenant] = useState<FrontendTenant | null>(null);
 
-	// Hook pour gérer le switch Actif/Inactif
-	const { mutate: updateStatus, isPending: isUpdatingStatus } = useUpdateTenantStatus();
+	const { data: tenantDetails } = useTenant(selectedTenant?.id, isModalOpen && !!selectedTenant?.id);
 
 	const handleViewDetails = (tenant: FrontendTenant) => {
 		setSelectedTenant(tenant);
 		setIsModalOpen(true);
 	};
 
-	// Fonction passée aux colonnes pour le Switch
-	const handleToggleStatus = (userId: number, currentStatus: boolean) => {
-		updateStatus({ id: userId, isActive: !currentStatus });
-	};
-
 	const emptyState = (
 		<DataTableEmptyState
 			icon={Contact}
 			title="Aucun locataire trouvé"
-			description="Commencez par ajouter un nouveau locataire."
+			description={isAdmin ? "Ajoutez un locataire pour lui associer un contrat." : "Aucun locataire n’est lié aux contrats que vous gérez."}
 		/>
 	);
 
@@ -44,20 +40,21 @@ export function TenantList({ tenants }: TenantListProps) {
 				columns={tenantColumns}
 				data={tenants || []}
 				meta={{
+					mode,
 					viewDetails: handleViewDetails,
-					toggleStatus: handleToggleStatus,
-					isUpdatingStatus: isUpdatingStatus,
 				}}
 				searchPlaceholder='Rechercher par nom'
 				searchColumns={['name', 'email']}
-				newButtonHref='/admin/tenants/new'
-				newButtonTitle='Nouveau Locataire'
-				enableExport={true}
+				newButtonHref={isAdmin ? '/admin/tenants/new' : undefined}
+				newButtonTitle={isAdmin ? 'Nouveau locataire' : undefined}
+				enableExport={false}
+				enableMobileCards={true}
 				exportFileName='locataires'
 				emptyStateContent={emptyState} />
 
 			<TenantDetailsModal
-				tenant={selectedTenant}
+				showSensitiveSections={isAdmin}
+				tenant={tenantDetails ?? selectedTenant}
 				isOpen={isModalOpen}
 				onOpenChange={setIsModalOpen}
 			/>

@@ -7,7 +7,7 @@ import { useAuth } from "@/features/auth/hooks/useAuth";
 import { Permission, hasPermission } from "@/lib/permissions";
 import { useInvoicesWithRelations } from "@/features/invoices/hooks/useInvoices.hooks";
 import { PageHeader } from "@/components/shared/PageHeader";
-import { InvoiceStatus } from "@/types/enums";
+import { InvoiceStatus, InvoiceType } from "@/types/enums";
 import {
 	formatReceiptCurrency,
 	RentReceiptViewModel,
@@ -67,8 +67,9 @@ function ReceiptCard({
 							? "Caution / Avance"
 							: `Quittance ${receipt.monthLabel || ""}`}
 					</div>
-					<div className="text-xs text-gray-500 mt-1">
+					<div className="text-xs text-muted-foreground mt-1">
 						Période&nbsp;: {receipt.periodLabel}
+						{receipt.periodEstimated && <span className="ml-1">(estimée)</span>}
 					</div>
 				</div>
 				<div className="text-xs bg-green-100 px-2 py-0.5 rounded text-green-800 font-semibold">
@@ -135,9 +136,16 @@ export default function TenantReceiptPage() {
 	const [page, setPage] = useState(1);
 
 	const receiptTuples = useMemo(() => {
-		const paidInvoices = (invoices || []).filter(
-			(inv) => inv.status === InvoiceStatus.PAID && inv.type === "RENT" || inv.type === "DEPOSIT"
-		);
+		const paidInvoices = (invoices || [])
+			.filter((invoice) =>
+				invoice.status === InvoiceStatus.PAID &&
+				[InvoiceType.RENT, InvoiceType.DEPOSIT, InvoiceType.ADVANCE].includes(invoice.type)
+			)
+			.sort((a, b) => {
+				const dateA = new Date(String(a.paidDate ?? a.updatedAt ?? a.createdAt)).getTime();
+				const dateB = new Date(String(b.paidDate ?? b.updatedAt ?? b.createdAt)).getTime();
+				return dateB - dateA;
+			});
 		return paidInvoices.map((invoice) => ({
 			receipt: buildRentReceiptViewModel(invoice),
 			invoice,

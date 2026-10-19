@@ -1,9 +1,10 @@
 // features/tenants/hooks/useTenants.hooks.ts
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import tenantsService from '../services/tenantsApi';
+import tenantsService, { TenantCreationResult } from '../services/tenantsApi';
 import { TenantFormData, TenantUpdateFormData } from '../schemas/tenantSchemas';
 import { toast } from "sonner";
-import { FrontendTenant, User } from '@/types';
+import { FrontendTenant } from '@/types';
+import useAuthStore from '@/store/authStore';
 
 export const TENANT_QUERY_KEY = {
 	all: ["tenants"],
@@ -14,30 +15,34 @@ export const TENANT_QUERY_KEY = {
 };
 
 
-// Lister les tenats
+// List/detail caches are scoped to the authenticated viewer to avoid reusing
+// sensitive Admin data after a role/session change in the same browser.
 export const useTenants = () => {
+	const user = useAuthStore((state) => state.user);
 	return useQuery<FrontendTenant[], Error>({
-		queryKey: TENANT_QUERY_KEY.lists(),
+		queryKey: [...TENANT_QUERY_KEY.lists(), user?.id ?? 'anonymous', user?.role ?? 'none', user?.organizationId ?? 'none'],
 		queryFn: tenantsService.getAll,
+		enabled: !!user,
 		staleTime: 5 * 60 * 1000,
 	});
 };
 
-// Voir un tenant
 export const useTenant = (id: number | null | undefined, enabled = true) => {
+	const user = useAuthStore((state) => state.user);
 	return useQuery<FrontendTenant, Error>({
-		queryKey: TENANT_QUERY_KEY.detail(id),
+		queryKey: [...TENANT_QUERY_KEY.detail(id), user?.id ?? 'anonymous', user?.role ?? 'none', user?.organizationId ?? 'none'],
 		queryFn: () => {
 			if (!id) throw new Error("ID locataire invalide");
 			return tenantsService.getById(id);
 		},
-		enabled: enabled && !!id,
+		enabled: enabled && !!id && !!user,
+		staleTime: 5 * 60 * 1000,
 	});
 };
 
 export const useCreateTenant = () => {
 	const queryClient = useQueryClient();
-	return useMutation<FrontendTenant, Error, TenantFormData>({
+	return useMutation<TenantCreationResult, Error, TenantFormData>({
 		mutationFn: (data: TenantFormData) => tenantsService.create(data),
 		onSuccess: () => {
 			queryClient.invalidateQueries({ queryKey: TENANT_QUERY_KEY.lists() });
@@ -67,55 +72,18 @@ export const useUpdateTenant = () => {
 	});
 };
 
-// Changer le statut (Switch Actif/Inactif)
+// Changer le statut (Admin uniquement); the backend performs organization scoping.
 export const useUpdateTenantStatus = () => {
 	const queryClient = useQueryClient();
-
-	return useMutation({
-		mutationFn: ({ id, isActive }: { id: number; isActive: boolean }) =>
-			tenantsService.updateTenantStatus(id, isActive),
-
-		// 1. ON MUTATE : Mise à jour optimiste (visuel immédiat)
-		onMutate: async ({ id, isActive }) => {
-			// Annule les requêtes en cours pour éviter de remplacer notre update
-			await queryClient.cancelQueries({ queryKey: TENANT_QUERY_KEY.lists() });
-
-			// Capture l'état actuel pour pouvoir revenir en arrière si besoin
-			const previousUsers = queryClient.getQueryData(TENANT_QUERY_KEY.lists());
-
-			// Met à jour le cache localement
-			queryClient.setQueryData(TENANT_QUERY_KEY.lists(), (old: User[] | undefined) => {
-				if (!old) return [];
-				return old.map((user) =>
-					user.id === id ? { ...user, isActive } : user
-				);
-			});
-
-			return { previousUsers };
+	return useMutation<FrontendTenant, Error, { id: number; isActive: boolean }>({
+		mutationFn: ({ id, isActive }) => tenantsService.updateTenantStatus(id, isActive),
+		onSuccess: async (_tenant, variables) => {
+			toast.success(variables.isActive ? "Compte locataire réactivé." : "Compte locataire désactivé.");
+			await queryClient.invalidateQueries({ queryKey: TENANT_QUERY_KEY.lists() });
+			await queryClient.invalidateQueries({ queryKey: TENANT_QUERY_KEY.detail(variables.id) });
 		},
-
-		// 2. ON ERROR : Si le serveur dit "Non", on revient en arrière
-		onError: (err, variables, context) => {
-			// Rollback : on remet l'ancienne liste
-			if (context?.previousUsers) {
-				queryClient.setQueryData(TENANT_QUERY_KEY.lists(), context.previousUsers);
-			}
-
-			// Toast d'erreur
-			toast.error("Erreur", {
-				description: "Impossible de changer le statut.",
-			});
-		},
-
-		// 3. ON SUCCESS : Tout s'est bien passé
-		onSuccess: () => {
-			// Toast de succès
-			toast.success("Statut mis à jour");
-		},
-
-		// 4. ON SETTLED : Dans tous les cas, on resync avec le serveur
-		onSettled: () => {
-			queryClient.invalidateQueries({ queryKey: TENANT_QUERY_KEY.lists() });
+		onError: (error: any) => {
+			toast.error(error?.response?.data?.message || "Impossible de changer le statut du locataire.");
 		},
 	});
 };
@@ -127,7 +95,7 @@ export const useDeleteTenant = () => {
 	return useMutation({
 		mutationFn: (id: number) => tenantsService.delete(id),
 		onSuccess: () => {
-			toast.success("Locataire supprimé.");
+			toast.success("Compte locataire désactivé.");
 			queryClient.invalidateQueries({ queryKey: TENANT_QUERY_KEY.lists() });
 		},
 		onError: (error: any) => {

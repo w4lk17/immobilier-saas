@@ -160,7 +160,7 @@ export function RentReceiptPdfDocument({ receipt }: RentReceiptPdfDocumentProps)
 						{!receipt.isReceiptType && (
 							<Text>
 								<Text style={styles.bold}>Période : </Text>
-								{receipt.periodLabel}
+								{receipt.periodLabel}{receipt.periodEstimated ? " (période estimée)" : ""}
 							</Text>
 						)}
 						<Text>

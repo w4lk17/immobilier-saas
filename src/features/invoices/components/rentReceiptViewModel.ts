@@ -10,6 +10,7 @@ export type RentReceiptViewModel = {
 	isReceiptType: boolean;
 	status: InvoiceStatus;
 	periodLabel: string;
+	periodEstimated: boolean;
 	periodStart: string;
 	periodEnd: string;
 	monthLabel: string;
@@ -107,10 +108,11 @@ export function buildRentReceiptViewModel(invoice: InvoiceWithRelations): RentRe
 	const rentLineWithPeriod = invoice.lines?.find((line) => Boolean(toDate(line.periodStart)));
 	const storedPeriodStart = toDate(rentLineWithPeriod?.periodStart);
 	const storedPeriodEnd = toDate(rentLineWithPeriod?.periodEnd);
+	const isReceiptType = invoice.type === InvoiceType.ADVANCE || invoice.type === InvoiceType.DEPOSIT;
 
 	// Prefer the period explicitly stored on InvoiceLine. Only legacy invoices
 	// without a period fall back to the current convention (due date - one month).
-	const inferredPeriod = dueDate ? subMonths(dueDate, 1) : null;
+	const inferredPeriod = !isReceiptType && dueDate ? subMonths(dueDate, 1) : null;
 	const periodStart = storedPeriodStart
 		? startOfMonth(storedPeriodStart)
 		: inferredPeriod
@@ -132,7 +134,6 @@ export function buildRentReceiptViewModel(invoice: InvoiceWithRelations): RentRe
 	const totalDepAdv = (advanceAmount || 0) + (depositAmount || 0);
 	const fallbackRent = rentAmount > 0 || chargesAmount > 0 ? rentAmount : totalAmount;
 	const isReceipt = invoice.status === InvoiceStatus.PAID;
-	const isReceiptType = invoice.type === InvoiceType.ADVANCE || invoice.type === InvoiceType.DEPOSIT;
 
 	return {
 		invoiceId: invoice.id,
@@ -148,6 +149,7 @@ export function buildRentReceiptViewModel(invoice: InvoiceWithRelations): RentRe
 		periodLabel: periodStart && periodEnd
 			? `du ${formatDate(periodStart)} au ${formatDate(periodEnd)}`
 			: EMPTY,
+		periodEstimated: !isReceiptType && (!storedPeriodStart || !storedPeriodEnd),
 		periodStart: formatDate(periodStart),
 		periodEnd: formatDate(periodEnd),
 		monthLabel: formatLongMonth(periodStart),

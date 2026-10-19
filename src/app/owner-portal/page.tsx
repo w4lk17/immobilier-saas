@@ -1,490 +1,205 @@
 "use client";
 
-import {
-	Building2,
-	TrendingUp,
-	Users,
-	Wallet,
-	Key,
-	ArrowUpRight,
-	FileText,
-	Check,
-	Clock,
-	AlertCircle,
-	Home,
-	PiggyBank,
-} from "lucide-react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import Link from "next/link";
+import {
+  AlertCircle,
+  ArrowUpRight,
+  Building2,
+  CheckCircle2,
+  Clock3,
+  FileText,
+  Home,
+  RefreshCw,
+  TrendingUp,
+  Wallet,
+} from "lucide-react";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { useOwnerDashboard } from "@/features/dashboard/hooks/useDashboard.hooks";
+import { getRentPeriodInfo } from "@/features/billing/lib/rentPeriod";
+import { formatDate, formatDateTime } from "@/lib/dateUtils";
+import { formatCurrency } from "@/lib/utils";
 
-const fallbackOwnerStats = {
-	monthlyRevenue: 90000,
-	annualRevenue: 1080000,
-	occupancyRate: 95,
-	totalProperties: 5,
-	activeTenants: 5,
-	activeContracts: 5,
-	roi: 8.5,
-};
+function personName(user?: { firstName?: string | null; lastName?: string | null } | null) {
+  const name = [user?.firstName, user?.lastName].filter(Boolean).join(" ").trim();
+  return name || "Locataire";
+}
 
-const fallbackProperties = [
-	{
-		id: 1,
-		name: "Appartement FST",
-		address: "Rue de l'Université, Fès",
-		monthlyIncome: 18000,
-		status: "occupied",
-		tenant: "Mohammed Benali",
-		contractEnd: "2026-12-31",
-	},
-	{
-		id: 2,
-		name: "Villa Medina",
-		address: "Avenue Mohammed V, Fès",
-		monthlyIncome: 25000,
-		status: "occupied",
-		tenant: "Sara Alami",
-		contractEnd: "2026-08-31",
-	},
-	{
-		id: 3,
-		name: "Bureau Centre",
-		address: "Boulevard Hassan II, Fès",
-		monthlyIncome: 12000,
-		status: "vacant",
-		tenant: null,
-		contractEnd: null,
-	},
-	{
-		id: 4,
-		name: "Studio Ville Nouvelle",
-		address: "Quartier Ville Nouvelle, Fès",
-		monthlyIncome: 15000,
-		status: "occupied",
-		tenant: "Youssef Idrissi",
-		contractEnd: "2026-06-30",
-	},
-	{
-		id: 5,
-		name: "Duplex Atlas",
-		address: "Riyad Atlas, Fès",
-		monthlyIncome: 20000,
-		status: "maintenance",
-		tenant: "Fatima Zahra",
-		contractEnd: "2026-10-31",
-	},
-];
+function propertyStatus(property: any): "occupied" | "vacant" | "maintenance" | "unavailable" {
+  if (property.contracts?.length) return "occupied";
+  if (property.status === "MAINTENANCE") return "maintenance";
+  if (property.status === "AVAILABLE" || property.status === "FOR_RENT") return "vacant";
+  return "unavailable";
+}
 
-const fallbackRecentPayments = [
-	{ id: 1, property: "Appartement FST", tenant: "Mohammed Benali", amount: 18000, date: "2026-02-05", status: "paid" },
-	{ id: 2, property: "Villa Medina", tenant: "Sara Alami", amount: 25000, date: "2026-02-03", status: "paid" },
-	{ id: 3, property: "Studio Ville Nouvelle", tenant: "Youssef Idrissi", amount: 15000, date: "2026-02-01", status: "pending" },
-];
+function statusLabel(status: ReturnType<typeof propertyStatus>) {
+  switch (status) {
+    case "occupied": return "Occupé";
+    case "vacant": return "Vacant";
+    case "maintenance": return "En maintenance";
+    default: return "Indisponible";
+  }
+}
 
-const fallbackUpcomingExpenses = [
-	{ id: 1, property: "Appartement FST", type: "Maintenance plomberie", amount: 2500, date: "2026-02-28" },
-	{ id: 2, property: "Villa Medina", type: "Nettoyage vitres", amount: 800, date: "2026-03-01" },
-];
+function statusStyles(status: ReturnType<typeof propertyStatus>) {
+  switch (status) {
+    case "occupied": return { icon: "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300", badge: "border-emerald-500 text-emerald-700 dark:text-emerald-300" };
+    case "vacant": return { icon: "bg-amber-100 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300", badge: "border-amber-500 text-amber-700 dark:text-amber-300" };
+    case "maintenance": return { icon: "bg-orange-100 text-orange-700 dark:bg-orange-950/40 dark:text-orange-300", badge: "border-orange-500 text-orange-700 dark:text-orange-300" };
+    default: return { icon: "bg-muted text-muted-foreground", badge: "border-muted-foreground/30 text-muted-foreground" };
+  }
+}
 
 export default function OwnerDashboardPage() {
-	const { data: dashboard } = useOwnerDashboard();
-	const ownerStats = {
-		...fallbackOwnerStats,
-		monthlyRevenue: dashboard?.monthlyRevenue ?? fallbackOwnerStats.monthlyRevenue,
-		annualRevenue: dashboard?.annualRevenue ?? fallbackOwnerStats.annualRevenue,
-		occupancyRate: dashboard?.occupancyRate ?? fallbackOwnerStats.occupancyRate,
-		totalProperties: dashboard?.totalProperties ?? fallbackOwnerStats.totalProperties,
-		activeTenants: dashboard?.activeTenants ?? fallbackOwnerStats.activeTenants,
-		activeContracts: dashboard?.activeContracts ?? fallbackOwnerStats.activeContracts,
-	};
-	const myProperties = dashboard?.propertySummary?.length
-		? dashboard.propertySummary.map((property: any) => {
-			const activeContract = property.contracts?.[0];
-			const monthlyIncome = property.rentals?.reduce(
-				(total: number, rental: any) => total + (rental.rentalValue || 0),
-				0,
-			) || 0;
-			return {
-				id: property.id,
-				name: property.address,
-				address: property.address,
-				monthlyIncome,
-				status: activeContract ? "occupied" : property.status?.toLowerCase?.() || "vacant",
-				tenant: activeContract?.tenant?.user
-					? `${activeContract.tenant.user.firstName} ${activeContract.tenant.user.lastName}`
-					: null,
-				contractEnd: activeContract?.endDate ?? null,
-			};
-		})
-		: fallbackProperties;
-	const recentPayments = dashboard?.recentPayments?.length
-		? dashboard.recentPayments.map((invoice: any) => ({
-			id: invoice.id,
-			property: invoice.contract?.property?.address  || "Contrat",
-			tenant: invoice.tenant?.user
-				? `${invoice.tenant.user.firstName} ${invoice.tenant.user.lastName}`
-				: "Locataire",
-			amount: invoice.paidAmount || invoice.amountDue,
-			date: invoice.paidDate || invoice.updatedAt || invoice.createdAt,
-			status: invoice.status?.toLowerCase?.() || "paid",
-		}))
-		: fallbackRecentPayments;
-	const upcomingExpenses = dashboard?.recentExpenses?.length
-		? dashboard.recentExpenses.map((expense: any) => ({
-			id: expense.id,
-			property: expense.property?.address || "Bien",
-			type: expense.description || expense.type,
-			amount: expense.amount,
-			date: expense.date,
-		}))
-		: fallbackUpcomingExpenses;
+  const query = useOwnerDashboard();
+  const dashboard = query.data;
 
-	return (
-		<div className="space-y-6 p-4">
-			{/* Header */}
-			<div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-				<div>
-					<h1 className="text-3xl font-bold tracking-tight">Tableau de Bord Propriétaire</h1>
-					<p className="text-muted-foreground">
-						Vue d&apos;ensemble de vos biens et revenus
-					</p>
-				</div>
-				<div className="flex items-center gap-2">
-					<Badge variant="outline" className="gap-1">
-						<Key className="h-3 w-3" />
-						Propriétaire
-					</Badge>
-				</div>
-			</div>
+  if (query.isLoading && !dashboard) {
+    return <div className="flex min-h-[50vh] items-center justify-center"><LoadingSpinner size={32} /></div>;
+  }
 
-			{/* Stats Overview Cards */}
-			<div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-				{/* Monthly Revenue */}
-				<Card className="overflow-hidden">
-					<CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-						<CardTitle className="text-sm font-medium">Revenus du Mois</CardTitle>
-						<Wallet className="h-4 w-4 text-muted-foreground" />
-					</CardHeader>
-					<CardContent>
-						<div className="text-2xl font-bold">{ownerStats.monthlyRevenue.toLocaleString('fr-FR')} F CFA</div>
-						<p className="text-xs text-muted-foreground mt-1">
-							<span className="text-green-600 font-medium flex items-center gap-1">
-								<ArrowUpRight className="h-3 w-3" />
-								+12%
-							</span>{" "}
-							ce mois
-						</p>
-					</CardContent>
-				</Card>
+  if (query.isError && !dashboard) {
+    return (
+      <div className="min-w-0 p-4 md:p-6">
+        <Alert variant="destructive" className="mx-auto max-w-2xl">
+          <AlertCircle className="size-4" />
+          <AlertTitle>Impossible de charger le tableau de bord</AlertTitle>
+          <AlertDescription className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <span>Les données du portefeuille ne sont pas disponibles pour le moment.</span>
+            <Button size="sm" variant="outline" onClick={() => query.refetch()}><RefreshCw className="mr-2 size-4" />Réessayer</Button>
+          </AlertDescription>
+        </Alert>
+      </div>
+    );
+  }
 
-				{/* Annual Revenue */}
-				<Card className="overflow-hidden">
-					<CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-						<CardTitle className="text-sm font-medium">Revenus Annuels</CardTitle>
-						<PiggyBank className="h-4 w-4 text-muted-foreground" />
-					</CardHeader>
-					<CardContent>
-						<div className="text-2xl font-bold">{(ownerStats.annualRevenue).toLocaleString('fr-FR')} F CFA</div>
-						<p className="text-xs text-muted-foreground mt-1">
-							Cette année
-						</p>
-						<div className="mt-3 h-2 bg-gray-100 rounded-full overflow-hidden">
-							<div className="h-full bg-green-600 rounded-full" style={{ width: "75%" }}></div>
-						</div>
-					</CardContent>
-				</Card>
+  const properties = (dashboard?.propertySummary ?? []).map((property: any) => {
+    const activeContract = property.contracts?.[0];
+    return {
+      id: property.id,
+      name: property.name || property.address || `Bien #${property.id}`,
+      address: property.address || "Adresse non renseignée",
+      status: propertyStatus(property),
+      monthlyIncome: activeContract
+        ? Number(activeContract.rentAmount ?? 0) + Number(activeContract.chargesAmount ?? 0)
+        : 0,
+      tenant: activeContract?.tenant?.user ? personName(activeContract.tenant.user) : null,
+      contractEnd: activeContract?.endDate ?? null,
+    };
+  });
+  const payments = dashboard?.recentPayments ?? [];
+  const expenses = dashboard?.recentExpenses ?? [];
+  const totalProperties = dashboard?.totalProperties ?? 0;
+  const occupiedProperties = dashboard?.occupiedProperties ?? 0;
+  const vacantProperties = dashboard?.vacantProperties ?? 0;
+  const occupancyRate = dashboard?.occupancyRate ?? 0;
 
-				{/* Occupancy Rate */}
-				<Card className="overflow-hidden">
-					<CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-						<CardTitle className="text-sm font-medium">Taux d'Occupation</CardTitle>
-						<TrendingUp className="h-4 w-4 text-muted-foreground" />
-					</CardHeader>
-					<CardContent>
-						<div className="text-2xl font-bold">{ownerStats.occupancyRate}%</div>
-						<p className="text-xs text-muted-foreground mt-1">
-							{ownerStats.totalProperties} / {ownerStats.totalProperties} biens occupés
-						</p>
-						<div className="mt-3 h-2 bg-gray-100 rounded-full overflow-hidden">
-							<div className="h-full bg-blue-600 rounded-full" style={{ width: `${ownerStats.occupancyRate}%` }}></div>
-						</div>
-					</CardContent>
-				</Card>
+  return (
+    <main className="mx-auto w-full min-w-0 max-w-full space-y-6 overflow-x-clip p-4 md:p-6">
+      <header className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div className="min-w-0">
+          <h1 className="break-words text-2xl font-bold tracking-tight sm:text-3xl">Tableau de bord propriétaire</h1>
+          <p className="mt-1 text-sm text-muted-foreground">Vue d’ensemble de vos biens, contrats et loyers réellement encaissés.</p>
+        </div>
+        <Badge variant="outline" className="w-fit shrink-0">Espace Propriétaire</Badge>
+      </header>
 
-				{/* ROI */}
-				<Card className="overflow-hidden">
-					<CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-						<CardTitle className="text-sm font-medium">Rendement</CardTitle>
-						<Wallet className="h-4 w-4 text-muted-foreground" />
-					</CardHeader>
-					<CardContent>
-						<div className="text-2xl font-bold">{ownerStats.roi}%</div>
-						<p className="text-xs text-muted-foreground mt-1">
-							Rentabilité annuelle
-						</p>
-						<Badge variant="outline" className="mt-2 border-green-500 text-green-600">
-							Excellent
-						</Badge>
-					</CardContent>
-				</Card>
-			</div>
+      {query.isError && dashboard && (
+        <Alert variant="destructive"><AlertCircle className="size-4" /><AlertTitle>Données partiellement actualisées</AlertTitle><AlertDescription>Les dernières données n’ont pas pu être rechargées. Les informations affichées proviennent du dernier chargement réussi.</AlertDescription></Alert>
+      )}
 
-			{/* My Properties Summary */}
-			<div className="grid gap-4 md:grid-cols-2">
-				{/* Properties Overview */}
-				<Card className="col-span-1">
-					<CardHeader>
-						<div className="flex items-center justify-between">
-							<div>
-								<CardTitle>Mes Biens</CardTitle>
-								<CardDescription>Vos propriétés immobilières</CardDescription>
-							</div>
-							<Button variant="outline" size="sm" asChild>
-								<Link href="/owner-portal/my-properties">
-									Voir tout →
-								</Link>
-							</Button>
-						</div>
-					</CardHeader>
-					<CardContent>
-						<div className="space-y-3">
-							{myProperties.map((property) => (
-								<div key={property.id} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors">
-									<div className="flex items-center gap-3">
-										<div className={`flex items-center justify-center w-10 h-10 rounded-full ${
-											property.status === 'occupied' ? 'bg-green-100' :
-											property.status === 'vacant' ? 'bg-red-100' :
-											'bg-yellow-100'
-										}`}>
-											<Home className={`h-5 w-5 ${
-												property.status === 'occupied' ? 'text-green-600' :
-												property.status === 'vacant' ? 'text-red-600' :
-												'text-yellow-600'
-											}`} />
-										</div>
-										<div>
-											<p className="text-sm font-medium">{property.name}</p>
-											<p className="text-xs text-muted-foreground">{property.address}</p>
-										</div>
-									</div>
-									<div className="text-right">
-										<p className="text-sm font-semibold text-green-600">
-											{property.monthlyIncome.toLocaleString('fr-FR')} F CFA
-										</p>
-										<Badge variant="outline" className={`text-xs mt-1 ${
-											property.status === 'occupied' ? 'border-green-500 text-green-600' :
-											property.status === 'vacant' ? 'border-red-500 text-red-600' :
-											'border-yellow-500 text-yellow-600'
-										}`}>
-											{property.status === 'occupied' ? 'Occupé' :
-											 property.status === 'vacant' ? 'Vacant' :
-												'Maintenance'}
-										</Badge>
-									</div>
-								</div>
-							))}
-						</div>
-					</CardContent>
-				</Card>
+      <section aria-label="Indicateurs principaux" className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <Card className="min-w-0 overflow-hidden">
+          <CardHeader className="flex flex-row items-start justify-between space-y-0 pb-2"><CardTitle className="text-sm font-medium">Loyers encaissés sur la période</CardTitle><Wallet className="size-4 text-muted-foreground" /></CardHeader>
+          <CardContent><p className="break-words text-2xl font-bold">{formatCurrency(Number(dashboard?.monthlyRevenue ?? 0))}</p><p className="mt-1 text-xs text-muted-foreground">Transactions confirmées sur le cycle mensuel de facturation</p></CardContent>
+        </Card>
+        <Card className="min-w-0 overflow-hidden">
+          <CardHeader className="flex flex-row items-start justify-between space-y-0 pb-2"><CardTitle className="text-sm font-medium">Loyers encaissés cette année</CardTitle><TrendingUp className="size-4 text-muted-foreground" /></CardHeader>
+          <CardContent><p className="break-words text-2xl font-bold">{formatCurrency(Number(dashboard?.annualRevenue ?? 0))}</p><p className="mt-1 text-xs text-muted-foreground">Somme des transactions de loyer réussies</p></CardContent>
+        </Card>
+        <Card className="min-w-0 overflow-hidden">
+          <CardHeader className="flex flex-row items-start justify-between space-y-0 pb-2"><CardTitle className="text-sm font-medium">Taux d’occupation</CardTitle><Home className="size-4 text-muted-foreground" /></CardHeader>
+          <CardContent><p className="text-2xl font-bold">{occupancyRate}%</p><p className="mt-1 text-xs text-muted-foreground">{occupiedProperties} bien(s) occupé(s) sur {totalProperties}</p><div className="mt-3 h-2 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary transition-all" style={{ width: `${Math.max(0, Math.min(100, occupancyRate))}%` }} /></div></CardContent>
+        </Card>
+        <Card className="min-w-0 overflow-hidden">
+          <CardHeader className="flex flex-row items-start justify-between space-y-0 pb-2"><CardTitle className="text-sm font-medium">Contrats actifs</CardTitle><FileText className="size-4 text-muted-foreground" /></CardHeader>
+          <CardContent><p className="text-2xl font-bold">{dashboard?.activeContracts ?? 0}</p><p className="mt-1 text-xs text-muted-foreground">{dashboard?.activeTenants ?? 0} locataire(s) actif(s) · {vacantProperties} bien(s) vacant(s)</p></CardContent>
+        </Card>
+      </section>
 
-				{/* Quick Stats */}
-				<div className="space-y-4">
-					{/* Tenants */}
-					<Card>
-						<CardHeader className="pb-3">
-							<div className="flex items-center justify-between">
-								<CardTitle className="text-base">Locataires</CardTitle>
-								<Users className="h-4 w-4 text-muted-foreground" />
-							</div>
-						</CardHeader>
-						<CardContent>
-							<div className="text-2xl font-bold">{ownerStats.activeTenants}</div>
-							<p className="text-xs text-muted-foreground">Locataires actifs</p>
-						</CardContent>
-					</Card>
+      <section className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]">
+        <Card className="min-w-0 overflow-hidden">
+          <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3">
+            <div><CardTitle>Mes biens récents</CardTitle><CardDescription>Biens associés à votre profil propriétaire</CardDescription></div>
+            <Button variant="outline" size="sm" asChild><Link href="/owner-portal/my-properties">Voir tous <ArrowUpRight className="ml-1 size-4" /></Link></Button>
+          </CardHeader>
+          <CardContent className="min-w-0 space-y-3">
+            {properties.length ? properties.map((property: any) => {
+              const styles = statusStyles(property.status);
+              return (
+                <div key={property.id} className="flex min-w-0 flex-col gap-3 rounded-xl border p-3 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="flex min-w-0 items-start gap-3">
+                    <div className={`flex size-10 shrink-0 items-center justify-center rounded-full ${styles.icon}`}><Building2 className="size-5" /></div>
+                    <div className="min-w-0"><p className="break-words text-sm font-semibold">{property.name}</p><p className="break-words text-xs text-muted-foreground">{property.address}</p>{property.tenant && <p className="mt-1 break-words text-xs text-muted-foreground">Locataire : {property.tenant}</p>}{property.contractEnd && <p className="mt-1 text-xs text-muted-foreground">Fin du contrat : {formatDate(property.contractEnd, "dd/MM/yyyy")}</p>}</div>
+                  </div>
+                  <div className="flex shrink-0 items-center justify-between gap-3 sm:flex-col sm:items-end"><Badge variant="outline" className={styles.badge}>{statusLabel(property.status)}</Badge><p className="text-sm font-semibold tabular-nums">{formatCurrency(property.monthlyIncome)}<span className="ml-1 text-xs font-normal text-muted-foreground">/ mois</span></p></div>
+                </div>
+              );
+            }) : <EmptyState title="Aucun bien à afficher" description="Les biens associés à votre profil apparaîtront ici." />}
+          </CardContent>
+        </Card>
 
-					{/* Contracts */}
-					<Card>
-						<CardHeader className="pb-3">
-							<div className="flex items-center justify-between">
-								<CardTitle className="text-base">Contrats</CardTitle>
-								<FileText className="h-4 w-4 text-muted-foreground" />
-							</div>
-						</CardHeader>
-						<CardContent>
-							<div className="text-2xl font-bold">{ownerStats.activeContracts}</div>
-							<p className="text-xs text-muted-foreground">Contrats actifs</p>
-							<Button variant="ghost" size="sm" className="mt-2 w-full justify-start px-0 h-6" asChild>
-								<Link href="/owner-portal/my-contracts">
-									Gérer les contrats →
-								</Link>
-							</Button>
-						</CardContent>
-					</Card>
+        <Card className="min-w-0 overflow-hidden">
+          <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3"><div><CardTitle>Paiements reçus récemment</CardTitle><CardDescription>Transactions de loyer confirmées</CardDescription></div><Button variant="outline" size="sm" asChild><Link href="/owner-portal/my-payments">Voir tout <ArrowUpRight className="ml-1 size-4" /></Link></Button></CardHeader>
+          <CardContent className="min-w-0 space-y-3">
+            {payments.length ? payments.map((payment: any) => {
+              const invoice = payment.invoice;
+              const period = getRentPeriodInfo(invoice);
+              const address = invoice?.contract?.property?.name || invoice?.contract?.property?.address || "Bien immobilier";
+              return (
+                <Link key={payment.id} href={`/settings/billing/transactions/${payment.id}`} className="flex min-w-0 items-start gap-3 rounded-xl border p-3 transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                  <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300"><CheckCircle2 className="size-4" /></div>
+                  <div className="min-w-0 flex-1"><div className="flex min-w-0 flex-wrap items-start justify-between gap-2"><p className="break-words text-sm font-medium">{personName(invoice?.tenant?.user)}</p><p className="shrink-0 text-sm font-semibold tabular-nums">{formatCurrency(Number(payment.amount ?? 0))}</p></div><p className="break-words text-xs text-muted-foreground">{address}{period?.label ? ` · ${period.label}` : ""}</p><p className="mt-1 text-xs text-muted-foreground">{formatDateTime(payment.completedAt ?? payment.initiatedAt)}</p></div>
+                  <ArrowUpRight className="mt-1 size-4 shrink-0 text-muted-foreground" />
+                </Link>
+              );
+            }) : <EmptyState title="Aucun paiement récent" description="Les transactions de loyer confirmées apparaîtront ici." />}
+          </CardContent>
+        </Card>
+      </section>
 
-					{/* Total Properties */}
-					<Card>
-						<CardHeader className="pb-3">
-							<div className="flex items-center justify-between">
-								<CardTitle className="text-base">Total Biens</CardTitle>
-								<Building2 className="h-4 w-4 text-muted-foreground" />
-							</div>
-						</CardHeader>
-						<CardContent>
-							<div className="text-2xl font-bold">{ownerStats.totalProperties}</div>
-							<p className="text-xs text-muted-foreground">Dans votre portefeuille</p>
-						</CardContent>
-					</Card>
-				</div>
-			</div>
+      <section className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+        <Card className="min-w-0 overflow-hidden">
+          <CardHeader className="flex flex-row items-start justify-between gap-3"><div><CardTitle>Répartition des biens</CardTitle><CardDescription>État actuel du portefeuille</CardDescription></div><Building2 className="size-5 text-muted-foreground" /></CardHeader>
+          <CardContent className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <StatusTile label="Occupés" value={occupiedProperties} icon="occupied" />
+            <StatusTile label="Vacants" value={vacantProperties} icon="vacant" />
+            <StatusTile label="Maintenance" value={dashboard?.maintenanceProperties ?? 0} icon="maintenance" />
+          </CardContent>
+        </Card>
+        <Card className="min-w-0 overflow-hidden">
+          <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3"><div><CardTitle>Dépenses récentes</CardTitle><CardDescription>Dépenses enregistrées sur vos biens</CardDescription></div><Button variant="outline" size="sm" asChild><Link href="/owner-portal/my-expenses">Consulter <ArrowUpRight className="ml-1 size-4" /></Link></Button></CardHeader>
+          <CardContent className="min-w-0 space-y-3">
+            {expenses.length ? expenses.map((expense: any) => <div key={expense.id} className="flex min-w-0 items-start gap-3 rounded-xl border p-3"><div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-amber-100 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300"><Clock3 className="size-4" /></div><div className="min-w-0 flex-1"><p className="break-words text-sm font-medium">{expense.description || expense.type || "Dépense"}</p><p className="break-words text-xs text-muted-foreground">{expense.property?.name || expense.property?.address || "Bien immobilier"} · {formatDate(expense.date, "dd/MM/yyyy")}</p></div><p className="shrink-0 text-sm font-semibold tabular-nums">{formatCurrency(Number(expense.amount ?? 0))}</p></div>) : <EmptyState title="Aucune dépense enregistrée" description="Les dépenses réelles apparaîtront ici lorsqu’elles seront enregistrées." />}
+          </CardContent>
+        </Card>
+      </section>
+    </main>
+  );
+}
 
-			{/* Recent Payments & Upcoming Expenses */}
-			<div className="grid gap-4 md:grid-cols-2">
-				{/* Recent Payments */}
-				<Card>
-					<CardHeader>
-						<div className="flex items-center justify-between">
-							<div>
-								<CardTitle>Paiements Récents</CardTitle>
-								<CardDescription>Derniers loyers reçus</CardDescription>
-							</div>
-						</div>
-					</CardHeader>
-					<CardContent>
-						<div className="space-y-3">
-							{recentPayments.map((payment) => (
-								<div key={payment.id} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
-									<div className="flex items-center gap-3">
-										<div className={`flex items-center justify-center w-8 h-8 rounded-full ${
-											payment.status === 'paid' ? 'bg-green-100' : 'bg-yellow-100'
-										}`}>
-											{payment.status === 'paid' ? (
-												<Check className="h-4 w-4 text-green-600" />
-											) : (
-												<Clock className="h-4 w-4 text-yellow-600" />
-											)}
-										</div>
-										<div>
-											<p className="text-sm font-medium">{payment.property}</p>
-											<p className="text-xs text-muted-foreground">{payment.tenant}</p>
-										</div>
-									</div>
-									<div className="text-right">
-										<p className="text-sm font-semibold text-green-600">
-											{payment.amount.toLocaleString('fr-FR')} F CFA
-										</p>
-										<p className="text-xs text-muted-foreground">
-											{new Date(payment.date).toLocaleDateString('fr-FR')}
-										</p>
-									</div>
-								</div>
-							))}
-						</div>
-						<Button variant="outline" size="sm" className="w-full mt-4" asChild>
-							<Link href="/owner-portal/my-payments">
-								Voir tout l'historique →
-							</Link>
-						</Button>
-					</CardContent>
-				</Card>
+function EmptyState({ title, description }: { title: string; description: string }) {
+  return <div className="rounded-xl border border-dashed px-4 py-8 text-center"><p className="text-sm font-medium">{title}</p><p className="mx-auto mt-1 max-w-sm text-xs text-muted-foreground">{description}</p></div>;
+}
 
-				{/* Upcoming Expenses */}
-				<Card>
-					<CardHeader>
-						<div className="flex items-center justify-between">
-							<div>
-								<CardTitle>Dépenses à Venir</CardTitle>
-								<CardDescription>Dépenses prévues</CardDescription>
-							</div>
-						</div>
-					</CardHeader>
-					<CardContent>
-						<div className="space-y-3">
-							{upcomingExpenses.map((expense) => (
-								<div key={expense.id} className="flex items-center justify-between p-3 bg-orange-50 rounded-lg border border-orange-200">
-									<div className="flex items-center gap-3">
-										<div className="flex items-center justify-center w-8 h-8 bg-orange-100 rounded-full">
-											<AlertCircle className="h-4 w-4 text-orange-600" />
-										</div>
-										<div>
-											<p className="text-sm font-medium">{expense.type}</p>
-											<p className="text-xs text-muted-foreground">{expense.property}</p>
-										</div>
-									</div>
-									<div className="text-right">
-										<p className="text-sm font-semibold text-orange-600">
-											-{expense.amount.toLocaleString('fr-FR')} F CFA
-										</p>
-										<p className="text-xs text-muted-foreground">
-											{new Date(expense.date).toLocaleDateString('fr-FR')}
-										</p>
-									</div>
-								</div>
-							))}
-							{upcomingExpenses.length === 0 && (
-								<p className="text-sm text-muted-foreground text-center py-4">
-									Aucune dépense à venir
-								</p>
-							)}
-						</div>
-						<Button variant="outline" size="sm" className="w-full mt-4" asChild>
-							<Link href="/owner-portal/my-expenses">
-								Gérer les dépenses →
-							</Link>
-						</Button>
-					</CardContent>
-				</Card>
-			</div>
-
-			{/* Property Status Breakdown */}
-			<Card>
-				<CardHeader>
-					<CardTitle>État des Biens</CardTitle>
-					<CardDescription>Répartition du statut de vos propriétés</CardDescription>
-				</CardHeader>
-				<CardContent>
-					<div className="grid gap-4 md:grid-cols-3">
-						<div className="flex items-center gap-4 p-4 bg-green-50 rounded-lg border border-green-200">
-							<div className="flex items-center justify-center w-12 h-12 bg-green-100 rounded-full">
-								<Check className="h-6 w-6 text-green-600" />
-							</div>
-							<div>
-								<p className="text-2xl font-bold text-green-700">
-									{myProperties.filter(p => p.status === 'occupied').length}
-								</p>
-								<p className="text-sm text-green-600">Occupés</p>
-							</div>
-						</div>
-
-						<div className="flex items-center gap-4 p-4 bg-red-50 rounded-lg border border-red-200">
-							<div className="flex items-center justify-center w-12 h-12 bg-red-100 rounded-full">
-								<AlertCircle className="h-6 w-6 text-red-600" />
-							</div>
-							<div>
-								<p className="text-2xl font-bold text-red-700">
-									{myProperties.filter(p => p.status === 'vacant').length}
-								</p>
-								<p className="text-sm text-red-600">Vacants</p>
-							</div>
-						</div>
-
-						<div className="flex items-center gap-4 p-4 bg-yellow-50 rounded-lg border border-yellow-200">
-							<div className="flex items-center justify-center w-12 h-12 bg-yellow-100 rounded-full">
-								<Clock className="h-6 w-6 text-yellow-600" />
-							</div>
-							<div>
-								<p className="text-2xl font-bold text-yellow-700">
-									{myProperties.filter(p => p.status === 'maintenance').length}
-								</p>
-								<p className="text-sm text-yellow-600">En maintenance</p>
-							</div>
-						</div>
-					</div>
-				</CardContent>
-			</Card>
-		</div>
-	);
+function StatusTile({ label, value, icon }: { label: string; value: number; icon: "occupied" | "vacant" | "maintenance" }) {
+  const styles = {
+    occupied: "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-300",
+    vacant: "bg-amber-50 text-amber-700 dark:bg-amber-950/30 dark:text-amber-300",
+    maintenance: "bg-orange-50 text-orange-700 dark:bg-orange-950/30 dark:text-orange-300",
+  };
+  return <div className={`min-w-0 rounded-xl border p-4 ${styles[icon]}`}><p className="text-2xl font-bold tabular-nums">{value}</p><p className="mt-1 break-words text-sm">{label}</p></div>;
 }

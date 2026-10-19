@@ -1,9 +1,11 @@
 import api from '@/lib/api';
 import { TenantFormData, TenantUpdateFormData } from '../schemas/tenantSchemas';
-import { FrontendTenant, TenantWithRelations, User } from '@/types';
+import { FrontendTenant, TenantWithRelations } from '@/types';
 
 
 const BASE = '/tenants';
+
+export type TenantCreationResult = FrontendTenant & { temporaryPassword?: string };
 
 const tenantsService = {
 	// Liste les locataires de MON organisation
@@ -19,8 +21,8 @@ const tenantsService = {
 	},
 
 	// Création (envoie toutes les données user + tenant)
-	async create(data: TenantFormData): Promise<FrontendTenant> {
-		const res = await api.post<FrontendTenant>(`${BASE}`, data);
+	async create(data: TenantFormData): Promise<TenantCreationResult> {
+		const res = await api.post<TenantCreationResult>(`${BASE}`, data);
 		return res.data;
 	},
 
@@ -37,9 +39,9 @@ const tenantsService = {
 	},
 
 	// Changer le statut Actif/Inactif (Admin)
-	async updateTenantStatus(id: number, isActive: boolean) {
-		const res = await api.patch(`${BASE}/${id}/status`, { isActive });
-		return res.data as User;
+	async updateTenantStatus(id: number, isActive: boolean): Promise<FrontendTenant> {
+		const res = await api.patch<FrontendTenant>(`${BASE}/${id}/status`, { isActive });
+		return res.data;
 	},
 
 	// Single record (full relations for detail view)

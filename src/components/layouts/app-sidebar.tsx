@@ -4,6 +4,7 @@ import * as React from "react"
 import { useAuth } from "@/features/auth/hooks/useAuth"
 import {
 	Activity,
+	Bell,
 	Building2,
 	Command,
 	Contact,
@@ -22,6 +23,7 @@ import {
 	User,
 	UserRoundCog,
 	Users,
+	Wallet,
 } from "lucide-react"
 import {
 	Sidebar,
@@ -229,6 +231,11 @@ const ownerNavItems = [
 		title: "Factures Reçues",
 		url: "/owner-portal/my-invoices",
 		icon: ReceiptTextIcon,
+	},
+	{
+		title: "Paiements reçus",
+		url: "/owner-portal/my-payments",
+		icon: Wallet,
 	},
 	{
 		title: "Mes Dépenses",
