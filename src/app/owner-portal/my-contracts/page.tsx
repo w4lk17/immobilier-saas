@@ -53,7 +53,7 @@ export default function OwnerMyContractsPage() {
 					</p>
 				</div>
 			</div>
-			<ContractList contracts={contracts || []} />
+			<ContractList contracts={contracts || []} mode="owner" />
 		</div>
 
 	)

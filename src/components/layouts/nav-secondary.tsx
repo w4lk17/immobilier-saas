@@ -1,6 +1,6 @@
 "use client"
 
-import { Bell, CreditCard, LogOut, Sparkles, type LucideIcon } from "lucide-react"
+import { Bell, CreditCard, type LucideIcon } from "lucide-react"
 
 import {
 	SidebarGroupContent,
@@ -15,15 +15,7 @@ import { usePathname } from "next/navigation"
 import * as React from "react"
 import { UserRole } from "@/types/enums"
 import { useAuth } from "@/features/auth/hooks/useAuth"
-
-function isNavItemMatch(pathname: string, url: string) {
-	return pathname === url || pathname.startsWith(`${url}/`)
-}
-
-function getActiveNavUrl(pathname: string, items: { url: string }[]) {
-	const matches = items.filter((item) => isNavItemMatch(pathname, item.url))
-	return matches.sort((a, b) => b.url.length - a.url.length)[0]?.url
-}
+import { useNotificationCount } from "@/features/notifications/hooks"
 
 export function NavSecondary({
 	items,
@@ -37,8 +29,9 @@ export function NavSecondary({
 } & React.ComponentPropsWithoutRef<typeof SidebarGroup>) {
 	const pathname = usePathname()
 	const { user } = useAuth()
+	const { data: notificationCount = 0 } = useNotificationCount()
 	const canAccessBilling = user?.role === UserRole.ADMIN || user?.role === UserRole.OWNER
-	const activeUrl = getActiveNavUrl(pathname, items)
+	void items
 
 	return (
 		<SidebarGroup {...props}>
@@ -63,6 +56,9 @@ export function NavSecondary({
 								<span>Notifications</span>
 							</SidebarMenuButton>
 						</Link>
+						{notificationCount > 0 && (
+							<SidebarMenuBadge>{notificationCount > 99 ? "99+" : notificationCount}</SidebarMenuBadge>
+						)}
 					</SidebarMenuItem>
 					{canAccessBilling && (
 						<SidebarMenuItem>

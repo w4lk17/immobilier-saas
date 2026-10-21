@@ -43,10 +43,8 @@ export type ManagerDashboardData = {
 	activeContracts: number;
 	totalTenants: number;
 	monthlyRevenue: number;
-	monthlyExpenses: number;
 	pendingInvoices: number;
 	recentInvoices: any[];
-	recentExpenses: any[];
 };
 
 export type OwnerDashboardData = {

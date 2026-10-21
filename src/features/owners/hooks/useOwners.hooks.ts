@@ -3,7 +3,9 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import ownersService from '../services/ownersApi';
 import { OwnerFormData, OwnerUpdateFormData } from '../schemas/ownerSchemas';
 import { toast } from "sonner";
-import { FrontendOwner, FrontendOwnerWithUser, OwnerWithRelations } from '@/types';
+import type { OwnerWithRelations } from '@/types';
+import type { FrontendOwner, FrontendOwnerWithUser } from '../types';
+import type { ManagerVisibleOwner } from '../services/ownersApi';
 
 export const OWNERS_QUERY_KEY = ['owners'];
 
@@ -21,6 +23,14 @@ export function useOwnersWithUser() {
 		queryKey: [...OWNERS_QUERY_KEY, 'with-user'],
 		queryFn: ownersService.getAllWithUser,
 		staleTime: 1000 * 60 * 5,
+	});
+}
+
+export function useManagerVisibleOwners() {
+	return useQuery<ManagerVisibleOwner[], Error>({
+		queryKey: [...OWNERS_QUERY_KEY, 'manager-visible'],
+		queryFn: ownersService.getManagerVisible,
+		staleTime: 1000 * 60 * 2,
 	});
 }
 

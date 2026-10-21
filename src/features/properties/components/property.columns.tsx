@@ -6,7 +6,7 @@ import { MoreVertical, Eye, Edit3, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 
-import { Property, PropertyWithRelations } from "@/types"; // Votre type frontend
+import { PropertyWithRelations } from "@/types"; // Type frontend
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
@@ -30,11 +30,17 @@ import {
 import { useDeleteProperty } from '../hooks/useProperties.hooks'; // Hook de suppression
 import { DataTableColumnHeader } from "@/components/shared/DataTable/data-table-column-header";
 import { getStatusBadge } from "@/lib/statusHelpers";
+import { useAuth } from "@/features/auth/hooks/useAuth";
+import { Permission, hasPermission } from "@/lib/permissions";
+import { UserRole } from "@/types/enums";
 
 // Composant interne pour les actions pour pouvoir utiliser le hook
-function PropertyActions({ row, table }: { row: Row<Property>, table: any }) {
+function PropertyActions({ row, table }: { row: Row<PropertyWithRelations>, table: any }) {
 	const property = row.original;
+	const { user } = useAuth();
 	const { mutate: deleteProperty, isPending } = useDeleteProperty();
+	const canUpdate = Boolean(user && hasPermission(user.role, Permission.PROPERTIES_UPDATE));
+	const canDelete = Boolean(user && hasPermission(user.role, Permission.PROPERTIES_DELETE));
 	const [isDropdownOpen, setIsDropdownOpen] = useState(false);
 	const [isAlertOpen, setIsAlertOpen] = useState(false);
 
@@ -80,23 +86,25 @@ function PropertyActions({ row, table }: { row: Row<Property>, table: any }) {
 					>
 						<Eye className="mr-2 h-4 w-4" /> Détails
 					</DropdownMenuItem>
-					<DropdownMenuItem asChild>
-						<Link href={`/properties/edit/${property.id}`}
-							className="flex items-center w-full cursor-pointer"
+					{canUpdate && (
+						<DropdownMenuItem asChild>
+							<Link href={user?.role === UserRole.MANAGER ? `/manager/properties/${property.id}/edit` : `/admin/properties/${property.id}/edit`} className="flex items-center w-full cursor-pointer">
+								<Edit3 className="mr-2 h-4 w-4" /> Modifier
+							</Link>
+						</DropdownMenuItem>
+					)}
+					{canUpdate && canDelete && <DropdownMenuSeparator />}
+					{canDelete && (
+						<DropdownMenuItem
+							className="text-destructive focus:text-destructive focus:bg-destructive/10 flex items-center w-full cursor-pointer"
+							onClick={() => {
+								setIsAlertOpen(true);
+								setIsDropdownOpen(false);
+							}}
 						>
-							<Edit3 className="mr-2 h-4 w-4" /> Modifier
-						</Link>
-					</DropdownMenuItem>
-					<DropdownMenuSeparator />
-					<DropdownMenuItem
-						className="text-destructive focus:text-destructive focus:bg-destructive/10 flex items-center w-full cursor-pointer"
-						onClick={() => {
-							setIsAlertOpen(true);
-							setIsDropdownOpen(false);
-						}}
-					>
-						<Trash2 className="mr-2 h-4 w-4" /> Supprimer
-					</DropdownMenuItem>
+							<Trash2 className="mr-2 h-4 w-4" /> Supprimer
+						</DropdownMenuItem>
+					)}
 				</DropdownMenuContent>
 			</DropdownMenu>
 

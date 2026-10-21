@@ -25,6 +25,7 @@ import {
 import { PropertyWithRelations } from "@/types";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { Permission, hasPermission } from "@/lib/permissions";
+import { UserRole } from "@/types/enums";
 import { useDeleteProperty } from "../hooks/useProperties.hooks";
 import { useCreateRental } from "@/features/rentals/hooks/useRentals.hooks";
 import { RentalForm } from "@/features/rentals/components/RentalForm";
@@ -82,8 +83,8 @@ export function PropertyActions({ property }: PropertyActionsProps) {
 			)}
 
 			{canUpdate && (
-				<Button variant="outline" size="sm"  asChild>
-					<Link href={`/admin/properties/${property.id}/edit`}>
+				<Button variant="outline" size="sm" asChild>
+					<Link href={user?.role === UserRole.MANAGER ? `/manager/properties/${property.id}/edit` : `/admin/properties/${property.id}/edit`}>
 						<Pencil className="size-4" />
 						Modifier
 					</Link>

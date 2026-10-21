@@ -53,7 +53,7 @@ export default function OwnerMyPropertiesPage() {
 					</p>
 				</div>
 			</div>
-			<PropertyList properties={properties || []} />
+			<PropertyList properties={properties || []} mode="owner" />
 		</div>
 	);
 }

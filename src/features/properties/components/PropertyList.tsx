@@ -1,12 +1,10 @@
 
 "use client";
 
-import Link from 'next/link';
 import { useState } from 'react';
 
-import { Button } from "@/components/ui/button";
 import { PlusCircle, Building2 } from "lucide-react";
-import { FrontendProperty, PropertyWithRelations } from "@/types";
+import { PropertyWithRelations } from "@/types";
 import { DataTable } from '@/components/shared/DataTable/DataTable';
 import { DataTableEmptyState } from '@/components/shared/DataTable/DataTableEmptyState';
 import { propertyColumns } from './property.columns';
@@ -14,13 +12,14 @@ import { PropertyDetailsModal } from './PropertyDetailsModal';
 
 interface PropertyListProps {
 	properties: PropertyWithRelations[];
+	mode?: 'admin' | 'manager' | 'owner';
 }
 
-export function PropertyList({ properties }: PropertyListProps) {
+export function PropertyList({ properties, mode = 'admin' }: PropertyListProps) {
 	const [isModalOpen, setIsModalOpen] = useState(false);
-	const [selectedProperty, setSelectedProperty] = useState<FrontendProperty | null>(null);
+	const [selectedProperty, setSelectedProperty] = useState<PropertyWithRelations | null>(null);
 
-	const handleViewDetails = (property: FrontendProperty) => {
+	const handleViewDetails = (property: PropertyWithRelations) => {
 		setSelectedProperty(property);
 		setIsModalOpen(true);
 	};
@@ -29,10 +28,8 @@ export function PropertyList({ properties }: PropertyListProps) {
 		<DataTableEmptyState
 			icon={Building2}
 			title="Aucun bien trouvé"
-			description="Commencez par ajouter un bien immobilier."
-			actionHref="/properties/new"
-			actionLabel="Ajouter un bien"
-			actionIcon={PlusCircle}
+			description={mode === 'admin' ? "Commencez par ajouter un bien immobilier." : "Aucun bien n'est actuellement affecté à votre compte."}
+			{...(mode === 'admin' ? { actionHref: "/admin/properties/new", actionLabel: "Ajouter un bien", actionIcon: PlusCircle } : {})}
 		/>
 	);
 
@@ -44,10 +41,11 @@ export function PropertyList({ properties }: PropertyListProps) {
 				meta={{ viewDetails: handleViewDetails }}
 				searchPlaceholder='Rechercher par adresse'
 				searchColumns={['address']}
-				newButtonHref='/properties/new'
-				newButtonTitle='Nouveau'
-				enableExport={true}
+				newButtonHref={mode === 'admin' ? '/admin/properties/new' : undefined}
+				newButtonTitle={mode === 'admin' ? 'Nouveau' : undefined}
+				enableExport={mode === 'admin'}
 				exportFileName='biens-immobiliers'
+				enableMobileCards
 				emptyStateContent={emptyState} />
 
 			<PropertyDetailsModal

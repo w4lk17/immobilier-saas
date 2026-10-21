@@ -51,7 +51,7 @@ export default function ManagerPropertiesPage() {
 					Gérez les biens que vous gérez
 				</p>
 			</div>
-			<PropertyList properties={properties || []} />
+			<PropertyList properties={properties || []} mode="manager" />
 		</div>
 	);
 }

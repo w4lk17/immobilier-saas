@@ -8,7 +8,6 @@ import {
 	SidebarMenu,
 	SidebarMenuButton,
 	SidebarMenuItem,
-	SidebarMenuBadge,
 } from "@/components/ui/sidebar"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
@@ -30,7 +29,7 @@ export function NavMain({
 		url: string
 		icon?: LucideIcon
 	}[]
-	}) {
+}) {
 	const pathname = usePathname()
 	const activeUrl = getActiveNavUrl(pathname, items)
 
@@ -45,8 +44,6 @@ export function NavMain({
 									{item.icon && <item.icon />}
 									<span>{item.title}</span>
 								</SidebarMenuButton>
-							{item.title === "Paiement" && (<SidebarMenuBadge>3</SidebarMenuBadge>)}
-							{item.title === "Messages" && (<SidebarMenuBadge>2</SidebarMenuBadge>)}
 							</Link>
 						</SidebarMenuItem>
 					))}

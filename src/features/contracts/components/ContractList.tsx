@@ -4,7 +4,7 @@
 import { useState } from 'react';
 import { FileText, PlusCircle } from "lucide-react";
 
-import { ContractWithRelations, Contract } from "@/types";
+import { ContractWithRelations } from "@/types";
 import { DataTable } from '@/components/shared/DataTable/DataTable';
 import { DataTableEmptyState } from '@/components/shared/DataTable/DataTableEmptyState';
 import { contractColumns } from './contract.columns';
@@ -12,9 +12,10 @@ import { ContractDetailsModal } from './ContractDetailsModal';
 
 interface ContractListProps {
 	contracts: ContractWithRelations[];
+	mode?: 'admin' | 'manager' | 'owner';
 }
 
-export function ContractList({ contracts }: ContractListProps) {
+export function ContractList({ contracts, mode = 'admin' }: ContractListProps) {
 	const [isModalOpen, setIsModalOpen] = useState(false);
 	const [selectedContract, setSelectedContract] = useState<ContractWithRelations | null>(null);
 
@@ -27,10 +28,8 @@ export function ContractList({ contracts }: ContractListProps) {
 		<DataTableEmptyState
 			icon={FileText}
 			title="Aucun contrat trouvé"
-			description="Vous n’avez pas encore de contrat."
-			actionHref="/admin/contracts/new"
-			actionLabel="Ajouter un contrat"
-			actionIcon={PlusCircle}
+			description={mode === 'admin' ? "Vous n’avez pas encore de contrat." : "Aucun contrat n'est actuellement affecté à votre périmètre."}
+			{...(mode === 'admin' ? { actionHref: "/admin/contracts/new", actionLabel: "Ajouter un contrat", actionIcon: PlusCircle } : {})}
 		/>
 	);
 
@@ -42,10 +41,11 @@ export function ContractList({ contracts }: ContractListProps) {
 				meta={{ viewDetails: handleViewDetails }}
 				searchPlaceholder='Rechercher par locataire '
 				searchColumns={['tenantName']}
-				newButtonHref='/admin/contracts/new'
-				newButtonTitle='Nouveau contrat'
-				enableExport={true}
+				newButtonHref={mode === 'admin' ? '/admin/contracts/new' : undefined}
+				newButtonTitle={mode === 'admin' ? 'Nouveau contrat' : undefined}
+				enableExport={mode === 'admin'}
 				exportFileName='contrats'
+				enableMobileCards
 				emptyStateContent={emptyState} />
 
 			<ContractDetailsModal

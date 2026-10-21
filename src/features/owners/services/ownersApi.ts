@@ -1,7 +1,23 @@
 
 import api from '@/lib/api';
 import { OwnerFormData, OwnerUpdateFormData } from '../schemas/ownerSchemas';
-import { FrontendOwner, FrontendOwnerWithUser, OwnerWithRelations } from '@/types';
+import type { OwnerWithRelations } from '@/types';
+import type { FrontendOwner, FrontendOwnerWithUser } from '../types';
+
+export type ManagerVisibleOwner = {
+	id: number;
+	userId: number;
+	user: {
+		id: number;
+		firstName: string | null;
+		lastName: string | null;
+		email: string;
+		phoneNumber: string | null;
+		isActive: boolean;
+		createdAt: string;
+	};
+};
+
 
 const ownersService = {
 	// Basic list (minimal data)
@@ -13,6 +29,12 @@ const ownersService = {
 	// List with user data (for tables/displays)
 	async getAllWithUser(): Promise<FrontendOwnerWithUser[]> {
 		const response = await api.get<FrontendOwnerWithUser[]>('/owners?include=user');
+		return response.data;
+	},
+
+	// Liste en lecture seule, filtrée côté backend pour le périmètre du Manager.
+	async getManagerVisible(): Promise<ManagerVisibleOwner[]> {
+		const response = await api.get<ManagerVisibleOwner[]>('/owners');
 		return response.data;
 	},
 
