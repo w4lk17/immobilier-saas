@@ -21,6 +21,7 @@ import { Badge } from '@/components/ui/badge';
 import { formatCurrency } from '@/lib/utils';
 import { PaymentTransactionStatus, PaymentProvider } from '@/types/enums';
 import {
+  invoiceStatusLabels,
   paymentMethodLabels,
   paymentProviderLabels,
   paymentStatusLabels,
@@ -194,7 +195,6 @@ export default function BillingPaymentStatusPage() {
                 <div>
                   <div className="text-sm text-muted-foreground">Montant à payer</div>
                   <div className="mt-1 text-3xl font-bold">{formatCurrency(amount)}</div>
-                  <div className="mt-1 text-xs text-muted-foreground">{transaction.currency}</div>
                 </div>
                 <div className="flex flex-wrap gap-2 sm:justify-end">
                   <Badge variant="outline">{paymentMethodLabels[transaction.method]}</Badge>
@@ -208,7 +208,7 @@ export default function BillingPaymentStatusPage() {
                 <div className="text-xs uppercase tracking-wide text-muted-foreground">Facture</div>
                 <div className="mt-1 font-medium">{invoice.invoiceNumber}</div>
                 <div className="mt-1 text-sm text-muted-foreground">
-                  {formatCurrency(Number(invoice.amountDue))} · {invoice.status}
+                  {formatCurrency(Number(invoice.amountDue))} · {invoiceStatusLabels[invoice.status] ?? invoice.status}
                 </div>
               </div>
               <div className="rounded-lg border p-4">

@@ -63,6 +63,16 @@ export function RentReceiptPreview({ receipt }: RentReceiptPreviewProps) {
 						<h2 className="text-[26px] font-bold leading-none">
 							{receipt.documentTitle}
 						</h2>
+						<div className="mt-2 text-[14px]">
+							<span className="font-bold">Référence facture : </span>
+							{receipt.invoiceNumber}
+						</div>
+						{receipt.isReceipt && receipt.receiptNumber !== "-" && (
+							<div className="text-[14px]">
+								<span className="font-bold">Référence quittance : </span>
+								{receipt.receiptNumber}
+							</div>
+						)}
 						{!receipt.isReceiptType && (
 							<div className="mt-3 text-[16px] leading-5">
 								<span className="font-bold">Période : </span>

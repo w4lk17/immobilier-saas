@@ -275,6 +275,7 @@ export interface Invoice {
 	id: number;
 	organizationId: number;
 	invoiceNumber: string;
+	receiptNumber?: string | null;
 	contractId: number | null;
 	tenantId: number | null;
 	subscriptionId: number | null;

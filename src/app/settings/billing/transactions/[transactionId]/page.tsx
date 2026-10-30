@@ -11,7 +11,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { formatDateTime } from '@/lib/dateUtils';
 import { formatCurrency } from '@/lib/utils';
 import { PaymentProvider, PaymentTransactionStatus } from '@/types/enums';
-import { paymentMethodLabels, paymentProviderLabels, paymentStatusLabels } from '@/features/billing/lib/billingLabels';
+import { invoiceStatusLabels, paymentMethodLabels, paymentProviderLabels, paymentStatusLabels } from '@/features/billing/lib/billingLabels';
 import { getRentPeriodInfo } from '@/features/billing/lib/rentPeriod';
 import { usePaymentTransaction, useVerifyPaymentTransaction } from '@/features/billing/hooks/useBilling.hooks';
 import { useParams } from 'next/navigation';
@@ -131,7 +131,7 @@ export default function BillingTransactionDetailPage() {
             <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
               <div>
                 <CardTitle className="text-2xl">{formatCurrency(Number(transaction.amount))}</CardTitle>
-                <CardDescription className="mt-1 break-all">{transaction.currency} · {transaction.reference}</CardDescription>
+                <CardDescription className="mt-1">Montant exprimé en francs CFA.</CardDescription>
               </div>
               <Badge variant={statusVariant(transaction.status)}>
                 {paymentStatusLabels[transaction.status] ?? transaction.status}
@@ -141,6 +141,9 @@ export default function BillingTransactionDetailPage() {
           <CardContent className="min-w-0 space-y-6">
             <div className="grid gap-4 sm:grid-cols-2">
               <Info label="Facture" value={transaction.invoice.invoiceNumber} />
+              {transaction.invoice.receiptNumber && (
+                <Info label="Référence quittance" value={transaction.invoice.receiptNumber} />
+              )}
               <Info label="Montant facture" value={formatCurrency(Number(transaction.invoice.amountDue))} />
               <Info label="Moyen de paiement" value={paymentMethodLabels[transaction.method] ?? transaction.method} />
               <Info label="Provider" value={paymentProviderLabels[transaction.provider] ?? transaction.provider} />
@@ -221,7 +224,7 @@ export default function BillingTransactionDetailPage() {
               </div>
             )}
             <Info label="Numéro" value={transaction.invoice.invoiceNumber} />
-            <Info label="Statut facture" value={transaction.invoice.status} />
+            <Info label="Statut facture" value={invoiceStatusLabels[transaction.invoice.status] ?? transaction.invoice.status} />
             <Info label="Montant dû" value={formatCurrency(Number(transaction.invoice.amountDue))} />
             <Info label="Déjà payé" value={formatCurrency(Number(transaction.invoice.paidAmount))} />
             <Info label="Date d’échéance" value={formatDateTime(transaction.invoice.dueDate)} />

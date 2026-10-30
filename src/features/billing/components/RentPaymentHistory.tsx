@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { ArrowUpRight, History, Search } from 'lucide-react';
+import { ArrowUpRight, History, Search, Wallet } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -15,6 +15,7 @@ import { InvoiceStatus, PaymentTransactionStatus } from '@/types/enums';
 import type { InvoiceWithRelations } from '@/types';
 import type { BillingInvoice } from '../types/billing';
 import { BillingInvoicePaymentDialog } from './BillingInvoicePaymentDialog';
+import { getRentPeriodInfo } from '../lib/rentPeriod';
 import { invoiceStatusLabels, paymentMethodLabels, paymentStatusLabels } from '../lib/billingLabels';
 
 const transactionVariant: Record<PaymentTransactionStatus, 'outline' | 'success' | 'warning' | 'destructive'> = {
@@ -48,6 +49,12 @@ function toBillingInvoice(invoice: InvoiceWithRelations): BillingInvoice {
     organizationId: invoice.organizationId,
     createdAt: String(invoice.createdAt),
     updatedAt: String(invoice.updatedAt),
+    lines: invoice.lines?.map((line) => ({
+      id: line.id,
+      description: line.description,
+      periodStart: line.periodStart ? String(line.periodStart) : null,
+      periodEnd: line.periodEnd ? String(line.periodEnd) : null,
+    })),
   };
 }
 
@@ -57,12 +64,14 @@ export function RentPaymentHistory({
   description,
   canPay = false,
   emptyMessage = 'Aucun paiement à afficher.',
+  showRentPeriod = false,
 }: {
   invoices: InvoiceWithRelations[];
   title: string;
   description: string;
   canPay?: boolean;
   emptyMessage?: string;
+  showRentPeriod?: boolean;
 }) {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'ALL' | PaymentTransactionStatus>('ALL');
@@ -111,22 +120,39 @@ export function RentPaymentHistory({
           <CardContent className="p-4 sm:p-5">
             <div className="flex min-w-0 flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
               <div className="min-w-0">
-                <p className="font-medium">Une facture de loyer reste à régler</p>
+                <p className="font-medium">
+                  {unpaidInvoices.length === 1
+                    ? 'Une facture de loyer reste à régler'
+                    : `${unpaidInvoices.length} factures de loyer restent à régler`}
+                </p>
                 <p className="mt-1 text-sm text-muted-foreground">
                   Sélectionnez la facture concernée pour démarrer le paiement sécurisé.
                 </p>
               </div>
-              <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:flex-wrap lg:shrink-0 lg:justify-end">
-                {unpaidInvoices.slice(0, 3).map((invoice) => (
-                  <Button
-                    key={invoice.id}
-                    size="sm"
-                    className="max-w-full sm:max-w-xs"
-                    onClick={() => setPaymentInvoice(invoice)}
-                  >
-                    <span className="truncate">Payer {invoice.invoiceNumber}</span>
-                  </Button>
-                ))}
+              <div className="grid min-w-0 gap-2 sm:grid-cols-2 xl:grid-cols-3 lg:shrink-0 lg:max-w-[min(100%,48rem)]">
+                {unpaidInvoices.slice(0, 3).map((invoice) => {
+                  const period = getRentPeriodInfo(toBillingInvoice(invoice));
+                  const remainingAmount = Math.max(money(invoice.amountDue) - money(invoice.paidAmount), 0);
+                  return (
+                    <div key={invoice.id} className="flex min-w-0 flex-col justify-between gap-3 rounded-lg border bg-background/90 p-3">
+                      <div className="min-w-0 space-y-1">
+                        <p className="break-words text-sm font-semibold">
+                          Loyer de {period?.label ?? 'période non renseignée'}
+                        </p>
+                        {period?.inferred && (
+                          <p className="text-xs text-muted-foreground">Mois estimé d’après l’échéance</p>
+                        )}
+                        <p className="text-sm text-muted-foreground">
+                          Reste à payer : <span className="font-medium text-foreground">{formatCurrency(remainingAmount)}</span>
+                        </p>
+                      </div>
+                      <Button size="sm" className="w-full" onClick={() => setPaymentInvoice(invoice)}>
+                        <Wallet className="size-4" />
+                        Payer cette facture
+                      </Button>
+                    </div>
+                  );
+                })}
               </div>
             </div>
           </CardContent>
@@ -148,7 +174,7 @@ export function RentPaymentHistory({
               <Input
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
-                placeholder="Rechercher une référence…"
+                placeholder="Rechercher une référence, facture…"
                 className="pl-9"
               />
             </div>
@@ -182,6 +208,7 @@ export function RentPaymentHistory({
                   <TableHeader>
                     <TableRow>
                       <TableHead>Référence</TableHead>
+                      {showRentPeriod && <TableHead>Mois du loyer</TableHead>}
                       <TableHead>Facture</TableHead>
                       <TableHead>Moyen</TableHead>
                       <TableHead>Montant</TableHead>
@@ -191,74 +218,96 @@ export function RentPaymentHistory({
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {transactions.map(({ invoice, transaction }) => (
-                      <TableRow key={transaction.id}>
-                        <TableCell className="max-w-56 break-all font-medium">{transaction.reference}</TableCell>
-                        <TableCell className="max-w-52 break-all">{invoice.invoiceNumber}</TableCell>
-                        <TableCell className="whitespace-nowrap">{paymentMethodLabels[transaction.method] ?? transaction.method}</TableCell>
-                        <TableCell className="whitespace-nowrap font-medium">{formatCurrency(money(transaction.amount))}</TableCell>
-                        <TableCell className="whitespace-nowrap text-sm text-muted-foreground">
-                          {formatDateTime(transaction.completedAt ?? transaction.initiatedAt)}
-                        </TableCell>
-                        <TableCell>
-                          <Badge variant={transactionVariant[transaction.status]}>
-                            {paymentStatusLabels[transaction.status] ?? transaction.status}
-                          </Badge>
-                        </TableCell>
-                        <TableCell>
-                          <div className="flex justify-end">
-                            <Button variant="outline" size="sm" asChild>
-                              <Link href={`/billing/payment/${transaction.id}`}>
-                                <ArrowUpRight className="size-4" />
-                                Détails
-                              </Link>
-                            </Button>
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    ))}
+                    {transactions.map(({ invoice, transaction }) => {
+                      const rentPeriod = showRentPeriod ? getRentPeriodInfo(toBillingInvoice(invoice)) : null;
+                      return (
+                        <TableRow key={transaction.id}>
+                          <TableCell className="max-w-56 break-all font-medium">{transaction.reference}</TableCell>
+                          {showRentPeriod && (
+                            <TableCell className="min-w-36">
+                              <div className="font-medium">{rentPeriod?.label ?? 'Période non renseignée'}</div>
+                              {rentPeriod?.inferred && (
+                                <span className="text-xs text-muted-foreground">Mois estimé d’après l’échéance</span>
+                              )}
+                            </TableCell>
+                          )}
+                          <TableCell className="max-w-52 break-all">{invoice.invoiceNumber}</TableCell>
+                          <TableCell className="whitespace-nowrap">{paymentMethodLabels[transaction.method] ?? transaction.method}</TableCell>
+                          <TableCell className="whitespace-nowrap font-medium">{formatCurrency(money(transaction.amount))}</TableCell>
+                          <TableCell className="whitespace-nowrap text-sm text-muted-foreground">
+                            {formatDateTime(transaction.completedAt ?? transaction.initiatedAt)}
+                          </TableCell>
+                          <TableCell>
+                            <Badge variant={transactionVariant[transaction.status]}>
+                              {paymentStatusLabels[transaction.status] ?? transaction.status}
+                            </Badge>
+                          </TableCell>
+                          <TableCell>
+                            <div className="flex justify-end">
+                              <Button variant="outline" size="sm" asChild>
+                                <Link href={`/billing/payment/${transaction.id}`}>
+                                  <ArrowUpRight className="size-4" />
+                                  Détails
+                                </Link>
+                              </Button>
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
                   </TableBody>
                 </Table>
               </div>
 
               <div className="grid gap-3 lg:hidden">
-                {transactions.map(({ invoice, transaction }) => (
-                  <div key={transaction.id} className="min-w-0 rounded-xl border p-4">
-                    <div className="flex min-w-0 items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <p className="break-all font-medium">{transaction.reference}</p>
-                        <p className="mt-1 break-all text-sm text-muted-foreground">Facture {invoice.invoiceNumber}</p>
+                {transactions.map(({ invoice, transaction }) => {
+                  const rentPeriod = showRentPeriod ? getRentPeriodInfo(toBillingInvoice(invoice)) : null;
+                  return (
+                    <div key={transaction.id} className="min-w-0 rounded-xl border p-4">
+                      <div className="flex min-w-0 items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="break-all font-medium">{transaction.reference}</p>
+                          {showRentPeriod && (
+                            <p className="mt-1 text-sm font-medium">
+                              Loyer de {rentPeriod?.label ?? 'période non renseignée'}
+                              {rentPeriod?.inferred && (
+                                <span className="ml-1 text-xs font-normal text-muted-foreground">(estimé)</span>
+                              )}
+                            </p>
+                          )}
+                          <p className="mt-1 break-all text-sm text-muted-foreground">Facture {invoice.invoiceNumber}</p>
+                        </div>
+                        <Badge className="shrink-0" variant={transactionVariant[transaction.status]}>
+                          {paymentStatusLabels[transaction.status] ?? transaction.status}
+                        </Badge>
                       </div>
-                      <Badge className="shrink-0" variant={transactionVariant[transaction.status]}>
-                        {paymentStatusLabels[transaction.status] ?? transaction.status}
-                      </Badge>
-                    </div>
 
-                    <div className="mt-4 grid grid-cols-2 gap-3 text-sm">
-                      <div className="min-w-0">
-                        <p className="text-xs text-muted-foreground">Montant</p>
-                        <p className="mt-1 font-semibold">{formatCurrency(money(transaction.amount))}</p>
+                      <div className="mt-4 grid grid-cols-2 gap-3 text-sm">
+                        <div className="min-w-0">
+                          <p className="text-xs text-muted-foreground">Montant</p>
+                          <p className="mt-1 font-semibold">{formatCurrency(money(transaction.amount))}</p>
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-xs text-muted-foreground">Moyen</p>
+                          <p className="mt-1 truncate">{paymentMethodLabels[transaction.method] ?? transaction.method}</p>
+                        </div>
+                        <div className="col-span-2 min-w-0">
+                          <p className="text-xs text-muted-foreground">Date de paiement</p>
+                          <p className="mt-1 text-sm text-muted-foreground">
+                            {formatDateTime(transaction.completedAt ?? transaction.initiatedAt)}
+                          </p>
+                        </div>
                       </div>
-                      <div className="min-w-0">
-                        <p className="text-xs text-muted-foreground">Moyen</p>
-                        <p className="mt-1 truncate">{paymentMethodLabels[transaction.method] ?? transaction.method}</p>
-                      </div>
-                      <div className="col-span-2 min-w-0">
-                        <p className="text-xs text-muted-foreground">Date de paiement</p>
-                        <p className="mt-1 text-sm text-muted-foreground">
-                          {formatDateTime(transaction.completedAt ?? transaction.initiatedAt)}
-                        </p>
-                      </div>
-                    </div>
 
-                    <Button variant="outline" size="sm" className="mt-4 w-full" asChild>
-                      <Link href={`/billing/payment/${transaction.id}`}>
-                        <ArrowUpRight className="size-4" />
-                        Voir les détails
-                      </Link>
-                    </Button>
-                  </div>
-                ))}
+                      <Button variant="outline" size="sm" className="mt-4 w-full" asChild>
+                        <Link href={`/billing/payment/${transaction.id}`}>
+                          <ArrowUpRight className="size-4" />
+                          Voir les détails
+                        </Link>
+                      </Button>
+                    </div>
+                  );
+                })}
               </div>
             </>
           )}

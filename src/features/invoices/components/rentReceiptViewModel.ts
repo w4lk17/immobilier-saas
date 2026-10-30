@@ -5,6 +5,7 @@ import { subMonths } from "date-fns";
 export type RentReceiptViewModel = {
 	invoiceId: number;
 	invoiceNumber: string;
+	receiptNumber: string;
 	documentTitle: string;
 	isReceipt: boolean;
 	isReceiptType: boolean;
@@ -138,6 +139,7 @@ export function buildRentReceiptViewModel(invoice: InvoiceWithRelations): RentRe
 	return {
 		invoiceId: invoice.id,
 		invoiceNumber: invoice.invoiceNumber?.trim() || EMPTY,
+		receiptNumber: invoice.receiptNumber?.trim() || EMPTY,
 		documentTitle: isReceiptType
 			? "CAUTION & AVANCE DE LOYER"
 			: isReceipt

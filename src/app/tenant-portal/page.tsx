@@ -312,14 +312,22 @@ export default function TenantDashboardPage() {
 						</p>
 
 						{upcomingPayment && <div className="mb-4">
-							<div className="flex items-center justify-between text-sm mb-2">
-								<span>Temps restant</span>
-								<span className="font-semibold">{upcomingPayment.daysRemaining === null ? "—" : `${upcomingPayment.daysRemaining} jour(s)`}</span>
+							<div className="flex items-center justify-between gap-3 text-sm mb-2">
+								<span>{upcomingPayment.daysRemaining !== null && upcomingPayment.daysRemaining < 0 ? "Retard de paiement" : "Temps restant"}</span>
+								<span className={`text-right font-semibold ${upcomingPayment.daysRemaining !== null && upcomingPayment.daysRemaining < 0 ? "text-red-600" : ""}`}>
+									{upcomingPayment.daysRemaining === null
+										? "—"
+										: upcomingPayment.daysRemaining < 0
+											? `${Math.abs(upcomingPayment.daysRemaining)} ${Math.abs(upcomingPayment.daysRemaining) === 1 ? "jour" : "jours"} de retard`
+											: upcomingPayment.daysRemaining === 0
+												? "Échéance aujourd’hui"
+												: `${upcomingPayment.daysRemaining} ${upcomingPayment.daysRemaining === 1 ? "jour" : "jours"}`}
+								</span>
 							</div>
-							<div className="h-2 bg-gray-100 rounded-full overflow-hidden">
+							<div className="h-2 overflow-hidden rounded-full bg-gray-100">
 								<div
-									className="h-full bg-yellow-500 rounded-full transition-all"
-									style={{ width: `${upcomingPayment.daysRemaining === null ? 0 : Math.max(0, Math.min(100, ((30 - upcomingPayment.daysRemaining) / 30) * 100))}%` }}
+									className={`h-full rounded-full transition-all ${upcomingPayment.daysRemaining !== null && upcomingPayment.daysRemaining < 0 ? "bg-red-500" : "bg-yellow-500"}`}
+									style={{ width: `${upcomingPayment.daysRemaining === null ? 0 : upcomingPayment.daysRemaining < 0 ? 100 : Math.max(0, Math.min(100, ((30 - upcomingPayment.daysRemaining) / 30) * 100))}%` }}
 								></div>
 							</div>
 						</div>}

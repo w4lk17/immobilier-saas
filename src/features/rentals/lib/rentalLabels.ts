@@ -12,5 +12,5 @@ export const rentalStatusLabels: Record<RentalStatus, string> = {
 	[RentalStatus.AVAILABLE]: "Vacant",
 	[RentalStatus.BOOKED]: "Réservé",
 	[RentalStatus.MAINTENANCE]: "Maintenance",
-	[RentalStatus.OCCUPIED]: "Loué",
+	[RentalStatus.OCCUPIED]: "Occupé", //"Loué",
 };

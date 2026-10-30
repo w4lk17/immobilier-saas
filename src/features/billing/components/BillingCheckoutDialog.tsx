@@ -116,7 +116,7 @@ export function BillingCheckoutDialog({
               <div className="text-right">
                 <div className="text-2xl font-bold">{formatAmount(price)}</div>
                 <div className="text-xs text-muted-foreground">
-                  XOF / {price.interval === BillingInterval.MONTHLY ? 'mois' : 'an'}
+                  / {price.interval === BillingInterval.MONTHLY ? 'mois' : 'an'}
                 </div>
               </div>
             </div>

@@ -105,7 +105,6 @@ export function BillingInvoicePaymentDialog({
               </div>
               <div className="text-right">
                 <div className="text-2xl font-bold">{formatCurrency(remaining)}</div>
-                <div className="text-xs text-muted-foreground">XOF</div>
               </div>
             </div>
           </div>

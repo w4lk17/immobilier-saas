@@ -152,7 +152,6 @@ export function BillingPlanCard({
               <div className="text-xs uppercase tracking-wide text-muted-foreground">{intervalLabels[interval]}</div>
               <div className="mt-1 flex items-end gap-2">
                 <span className="text-3xl font-bold">{formatCurrency(amount(price.amount))}</span>
-                <span className="pb-1 text-sm text-muted-foreground">XOF</span>
               </div>
             </>
           ) : (

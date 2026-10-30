@@ -20,8 +20,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { useAdminDashboard } from "@/features/dashboard/hooks/useDashboard.hooks";
 import { formatDateTime } from "@/lib/dateUtils";
 import { formatCurrency } from "@/lib/utils";
-import { paymentMethodLabels } from "@/features/billing/lib/billingLabels";
-import { PaymentMethodType } from "@/types/enums";
 
 function getTenantName(item: any) {
 	const user = item?.tenant?.user;
@@ -130,7 +128,7 @@ export default function AdminDashboardPage() {
 								<AlertTriangle className="h-5 w-5 text-amber-500" />
 								Notifications importantes
 							</CardTitle>
-							<CardDescription>Les éléments qui nécessitent votre attention.</CardDescription>
+							<CardDescription>Alertes regroupées par catégorie pour aller à l’essentiel.</CardDescription>
 						</div>
 						<Button variant="outline" size="sm" asChild>
 							<Link href="/notifications">Voir toutes</Link>
@@ -218,7 +216,7 @@ export default function AdminDashboardPage() {
 											</div>
 											<div className="shrink-0 text-right">
 												<p className="font-semibold">{formatCurrency(amount)}</p>
-												<p className="text-xs text-muted-foreground">{paymentMethodLabels[payment.method as PaymentMethodType] ?? payment.method}</p>
+												<p className="text-xs text-muted-foreground">{payment.method}</p>
 											</div>
 										</Link>
 									);

@@ -157,6 +157,16 @@ export function RentReceiptPdfDocument({ receipt }: RentReceiptPdfDocumentProps)
 				<View style={styles.box}>
 					<View style={styles.titleBlock}>
 						<Text style={styles.title}>{receipt.documentTitle}</Text>
+						<Text>
+							<Text style={styles.bold}>Référence facture : </Text>
+							{receipt.invoiceNumber}
+						</Text>
+						{receipt.isReceipt && receipt.receiptNumber !== "-" && (
+							<Text>
+								<Text style={styles.bold}>Référence quittance : </Text>
+								{receipt.receiptNumber}
+							</Text>
+						)}
 						{!receipt.isReceiptType && (
 							<Text>
 								<Text style={styles.bold}>Période : </Text>

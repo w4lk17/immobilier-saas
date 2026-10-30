@@ -108,6 +108,7 @@ export interface BillingInvoiceLineSummary {
 export interface BillingInvoice {
   id: number;
   invoiceNumber: string;
+  receiptNumber?: string | null;
   contractId?: number | null;
   tenantId?: number | null;
   subscriptionId: number | null;

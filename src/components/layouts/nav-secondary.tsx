@@ -1,6 +1,7 @@
 "use client"
 
 import { Bell, CreditCard, type LucideIcon } from "lucide-react"
+import { Badge } from "@/components/ui/badge"
 
 import {
 	SidebarGroupContent,
@@ -8,7 +9,6 @@ import {
 	SidebarMenu,
 	SidebarMenuButton,
 	SidebarMenuItem,
-	SidebarMenuBadge,
 } from "@/components/ui/sidebar"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
@@ -50,15 +50,27 @@ export function NavSecondary({
 						</SidebarMenuItem> */}
 					{/* ))} */}
 					<SidebarMenuItem>
-						<Link href="/notifications">
-							<SidebarMenuButton isActive={pathname === "/notifications"} tooltip="Notifications">
+						<SidebarMenuButton
+							asChild
+							isActive={pathname === "/notifications" || pathname.startsWith("/notifications/")}
+							tooltip="Notifications"
+							className={notificationCount > 0 ? "relative pr-8" : undefined}
+						>
+							<Link href="/notifications">
 								<Bell />
 								<span>Notifications</span>
-							</SidebarMenuButton>
-						</Link>
-						{notificationCount > 0 && (
-							<SidebarMenuBadge>{notificationCount > 99 ? "99+" : notificationCount}</SidebarMenuBadge>
-						)}
+								{notificationCount > 0 && (
+									<div
+										className="absolute right-2 top-1/2 flex -translate-y-1/2 items-center justify-center"
+										aria-label={`${notificationCount} notifications non lues`}
+									>
+										<Badge className="h-4 min-w-4 rounded-full border-0 px-1 py-0 text-[10px] leading-4">
+											{notificationCount > 99 ? "99+" : notificationCount}
+										</Badge>
+									</div>
+								)}
+							</Link>
+						</SidebarMenuButton>
 					</SidebarMenuItem>
 					{canAccessBilling && (
 						<SidebarMenuItem>

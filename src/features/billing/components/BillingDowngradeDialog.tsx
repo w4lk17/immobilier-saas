@@ -44,8 +44,8 @@ export function BillingDowngradeDialog({
     } catch (err: any) {
       setError(
         err?.response?.data?.message ||
-          err?.message ||
-          'Impossible de planifier le changement de plan.',
+        err?.message ||
+        'Impossible de planifier le changement de plan.',
       );
     }
   };
@@ -74,7 +74,7 @@ export function BillingDowngradeDialog({
               </div>
             </div>
             <div className="text-right">
-              <div className="text-lg font-bold">{formatCurrency(amount)} XOF</div>
+              <div className="text-lg font-bold">{formatCurrency(amount)}</div>
               <div className="text-xs text-muted-foreground">
                 / {price.interval === BillingInterval.MONTHLY ? 'mois' : 'an'}
               </div>

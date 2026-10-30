@@ -185,6 +185,11 @@ const tenantNavItems = [
 		icon: ReceiptTextIcon,
 	},
 	{
+		title: "Paiements",
+		url: "/tenant-portal/my-payments",
+		icon: Wallet,
+	},
+	{
 		title: "Quittances",
 		url: "/tenant-portal/my-receipts",
 		icon: ReceiptTextIcon,

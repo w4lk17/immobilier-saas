@@ -168,7 +168,7 @@ export function SubscriptionLifecycleCard({
             </div>
             <div className="rounded-xl border bg-muted/20 p-4">
               <div className="text-xs uppercase tracking-wide text-muted-foreground">Tarif</div>
-              <div className="mt-1 text-lg font-semibold">{formatCurrency(price)} XOF</div>
+              <div className="mt-1 text-lg font-semibold">{formatCurrency(price)}</div>
               <div className="text-xs text-muted-foreground">
                 / {subscription.planPrice.interval === 'MONTHLY' ? 'mois' : 'an'}
               </div>

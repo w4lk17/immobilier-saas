@@ -1,7 +1,6 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import Link from "next/link";
 import {
   AlertCircle,
   CalendarClock,
@@ -19,6 +18,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { InvoiceWithRelations } from "@/types";
+import type { BillingInvoice } from "@/features/billing/types/billing";
+import { BillingInvoicePaymentDialog } from "@/features/billing/components/BillingInvoicePaymentDialog";
 import { InvoiceStatus } from "@/types/enums";
 import { cn } from "@/lib/utils";
 import {
@@ -128,6 +129,7 @@ export function TenantInvoiceCenter({ invoices }: TenantInvoiceCenterProps) {
   const [selectedInvoice, setSelectedInvoice] = useState<InvoiceWithRelations | null>(null);
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const [downloadingId, setDownloadingId] = useState<number | null>(null);
+  const [paymentInvoice, setPaymentInvoice] = useState<BillingInvoice | null>(null);
 
   // Pagination
   const ITEMS_PER_PAGE = 4;
@@ -170,6 +172,31 @@ export function TenantInvoiceCenter({ invoices }: TenantInvoiceCenterProps) {
   const openPreview = (invoice: InvoiceWithRelations) => {
     setSelectedInvoice(invoice);
     setIsPreviewOpen(true);
+  };
+
+  const openInvoicePayment = (invoice: InvoiceWithRelations) => {
+    setPaymentInvoice({
+      id: invoice.id,
+      invoiceNumber: invoice.invoiceNumber,
+      contractId: invoice.contractId,
+      tenantId: invoice.tenantId,
+      subscriptionId: invoice.subscriptionId,
+      amountDue: invoice.amountDue,
+      paidAmount: invoice.paidAmount,
+      type: invoice.type,
+      status: invoice.status,
+      dueDate: String(invoice.dueDate),
+      paidDate: invoice.paidDate ? String(invoice.paidDate) : null,
+      organizationId: invoice.organizationId,
+      createdAt: String(invoice.createdAt),
+      updatedAt: String(invoice.updatedAt),
+      lines: invoice.lines?.map((line) => ({
+        id: line.id,
+        description: line.description,
+        periodStart: line.periodStart ? String(line.periodStart) : null,
+        periodEnd: line.periodEnd ? String(line.periodEnd) : null,
+      })),
+    });
   };
 
   const handleDownload = async (receipt: RentReceiptViewModel) => {
@@ -309,8 +336,13 @@ export function TenantInvoiceCenter({ invoices }: TenantInvoiceCenterProps) {
 
                         <div className="grid gap-1 text-sm text-muted-foreground md:grid-cols-2">
                           <span>
-                            Référence: {receipt.invoiceNumber}
+                            Facture: {receipt.invoiceNumber}
                           </span>
+                          {receipt.isReceipt && receipt.receiptNumber !== "-" && (
+                            <span>
+                              Quittance: {receipt.receiptNumber}
+                            </span>
+                          )}
                           {invoice.type === "RENT" && (
                             <span>
                               Période: {receipt.periodLabel}
@@ -372,11 +404,9 @@ export function TenantInvoiceCenter({ invoices }: TenantInvoiceCenterProps) {
                                 : "Télécharger"}
                             </Button>
 
-                            <Button size="sm" asChild>
-                              <Link href="/tenant-portal/my-payments">
-                                <Wallet className="size-4" />
-                                Payer
-                              </Link>
+                            <Button size="sm" onClick={() => openInvoicePayment(invoice)}>
+                              <Wallet className="size-4" />
+                              Payer
                             </Button>
                           </>
                         )}
@@ -438,6 +468,13 @@ export function TenantInvoiceCenter({ invoices }: TenantInvoiceCenterProps) {
         isOpen={isPreviewOpen}
         onOpenChange={setIsPreviewOpen}
       />
+      {paymentInvoice && (
+        <BillingInvoicePaymentDialog
+          open={Boolean(paymentInvoice)}
+          onOpenChange={(open) => !open && setPaymentInvoice(null)}
+          invoice={paymentInvoice}
+        />
+      )}
     </div>
   );
 }
