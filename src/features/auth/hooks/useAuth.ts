@@ -9,6 +9,27 @@ import { isAccountDisabled, isPhoneNotVerified } from '../lib/authErrors';
 
 let hasHydrated = false;
 
+
+function getSafeInternalRedirect(value?: string | null): string | null {
+  if (
+    !value ||
+    !value.startsWith('/') ||
+    value.startsWith('//') ||
+    value.includes('\\') ||
+    typeof window === 'undefined'
+  ) {
+    return null;
+  }
+
+  try {
+    const target = new URL(value, window.location.origin);
+    if (target.origin !== window.location.origin) return null;
+    return `${target.pathname}${target.search}${target.hash}`;
+  } catch {
+    return null;
+  }
+}
+
 export function useAuth() {
   const { user, isAuthenticated, isLoading, setUser, setLoading, logout: storeLogout, restoreProfile } = useAuthStore();
   const router = useRouter();
@@ -33,7 +54,7 @@ export function useAuth() {
   }, [setUser, setLoading]);
 
   const login = useCallback(
-    async (credentials: LoginCredentials) => {
+    async (credentials: LoginCredentials, returnTo?: string | null) => {
       setLoading(true);
 
       try {
@@ -43,7 +64,8 @@ export function useAuth() {
         setUser(loggedInUser);
 
         toast.success('Connexion réussie !');
-        router.push(getRoleRedirectPath(loggedInUser));
+        const safeReturnTo = getSafeInternalRedirect(returnTo);
+        router.push(safeReturnTo ?? getRoleRedirectPath(loggedInUser));
       } catch (error: any) {
         setUser(null);
 

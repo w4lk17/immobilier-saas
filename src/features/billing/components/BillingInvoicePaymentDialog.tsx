@@ -5,8 +5,9 @@ import { useRouter } from 'next/navigation';
 import { AlertCircle, CreditCard, Loader2, Smartphone } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { formatCurrency } from '@/lib/utils';
-import { InvoiceStatus, PaymentMethodType, PaymentProvider } from '@/types/enums';
+import { InvoiceStatus, InvoiceType, PaymentMethodType, PaymentProvider } from '@/types/enums';
 import { invoiceStatusLabels, paymentMethodLabels, paymentProviderLabels } from '../lib/billingLabels';
 import { BillingInvoice } from '../types/billing';
 import { useCreateInvoicePayment } from '../hooks/useBilling.hooks';
@@ -46,36 +47,52 @@ export function BillingInvoicePaymentDialog({
 }) {
   const createPayment = useCreateInvoicePayment();
   const router = useRouter();
-  const methods = useMemo(() => methodsForProvider(provider), []);
+  const unsupportedRentProvider = invoice.type === InvoiceType.RENT && provider === PaymentProvider.CINETPAY;
+  const methods = useMemo(
+    () => unsupportedRentProvider ? [] : methodsForProvider(provider),
+    [unsupportedRentProvider],
+  );
   const [method, setMethod] = useState<PaymentMethodType>(methods[0]);
   const [isProcessing, setIsProcessing] = useState(false);
   const [message, setMessage] = useState('');
+  const [payerAlias, setPayerAlias] = useState('');
 
   const remaining = Math.max(amount(invoice.amountDue) - amount(invoice.paidAmount), 0);
   const canPay = invoice.status === InvoiceStatus.PENDING || invoice.status === InvoiceStatus.PARTIAL || invoice.status === InvoiceStatus.OVERDUE;
 
   useEffect(() => {
     if (open) {
-      setMethod(methodsForProvider(provider)[0]);
+      setMethod(methods[0] ?? methodsForProvider(provider)[0]);
+      setPayerAlias('');
       setIsProcessing(false);
       setMessage('');
     }
-  }, [open, invoice.id]);
+  }, [open, invoice.id, methods]);
 
   const runPayment = async () => {
-    if (!canPay || remaining <= 0) return;
+    if (!canPay || remaining <= 0 || unsupportedRentProvider) return;
+    if (provider === PaymentProvider.PI_SPI && !payerAlias.trim()) {
+      setMessage('Veuillez renseigner votre identifiant PI-SPI (alias ou numéro associé).');
+      return;
+    }
     setMessage('');
     setIsProcessing(true);
 
     try {
       const response = await createPayment.mutateAsync({
         invoiceId: invoice.id,
-        payload: { provider, method },
+        payload: { provider, method, ...(provider === PaymentProvider.PI_SPI ? { payerAlias: payerAlias.trim() } : {}) },
         idempotencyKey: makeIdempotencyKey(),
       });
       onOpenChange(false);
-      router.push(`/billing/payment/${response.payment.id}`);
+      router.push(`/billing/payment/${response.id}`);
     } catch (error: any) {
+      const activeTransactionId = error?.response?.data?.transactionId;
+      if (activeTransactionId) {
+        onOpenChange(false);
+        router.push(`/billing/payment/${activeTransactionId}`);
+        return;
+      }
       setMessage(
         error?.response?.data?.message || error?.message || 'Impossible de démarrer le paiement.',
       );
@@ -137,6 +154,26 @@ export function BillingInvoicePaymentDialog({
             </div>
           </div>
 
+          {unsupportedRentProvider && (
+            <div className="rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-sm">
+              Le paiement direct des loyers par CinetPay n’est pas encore activé. Cette facture ne peut pas être réglée via CinetPay pour le moment.
+            </div>
+          )}
+
+          {provider === PaymentProvider.PI_SPI && (
+            <div className="space-y-2">
+              <label htmlFor="rent-pi-spi-alias" className="text-sm font-medium">Identifiant PI-SPI (alias ou numéro)</label>
+              <Input
+                id="rent-pi-spi-alias"
+                value={payerAlias}
+                onChange={(event) => setPayerAlias(event.target.value)}
+                placeholder="Ex. alias ou numéro associé à PI-SPI"
+                disabled={isProcessing}
+                autoComplete="off"
+              />
+            </div>
+          )}
+
           {provider === PaymentProvider.MOCK && (
             <div className="flex items-start gap-3 rounded-lg border border-dashed p-3 text-sm">
               <AlertCircle className="mt-0.5 size-4 shrink-0" />
@@ -160,7 +197,7 @@ export function BillingInvoicePaymentDialog({
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isProcessing}>
             Annuler
           </Button>
-          <Button onClick={runPayment} disabled={isProcessing || !canPay || remaining <= 0}>
+          <Button onClick={runPayment} disabled={isProcessing || !canPay || remaining <= 0 || unsupportedRentProvider || (provider === PaymentProvider.PI_SPI && !payerAlias.trim())}>
             {isProcessing && <Loader2 className="size-4 animate-spin" />}
             {isProcessing ? 'Initialisation…' : `Payer ${formatCurrency(remaining)}`}
           </Button>

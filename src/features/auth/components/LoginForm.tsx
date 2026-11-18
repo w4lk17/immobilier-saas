@@ -26,7 +26,10 @@ export function LoginForm() {
   async function onSubmit(values: LoginCredentials) {
     setError(null);
     try {
-      await login(values);
+      const returnTo = typeof window !== 'undefined'
+        ? new URLSearchParams(window.location.search).get('next')
+        : null;
+      await login(values, returnTo);
     } catch (e: any) {
       setError(e.response?.data?.message || 'Une erreur est survenue lors de la connexion.');
     }

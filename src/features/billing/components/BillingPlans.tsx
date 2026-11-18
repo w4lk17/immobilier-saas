@@ -37,17 +37,17 @@ import {
   PaymentProvider,
   SubscriptionStatus,
 } from '@/types/enums';
-import { Plan, PlanPrice, Subscription } from '@/types';
 import {
   useBillingPlans,
-  useBillingSubscription,
+  useCurrentSubscription,
   useCreateSubscriptionCheckout,
   useUpgradeSubscription,
-} from '../hooks/useBilling.hooks-v1';
+} from '../hooks/useBilling.hooks';
+import { BillingPlan, BillingPlanPrice, BillingSubscription } from '../types/billing';
 
 type PaymentTarget = {
-  plan: Plan;
-  price: PlanPrice;
+  plan: BillingPlan;
+  price: BillingPlanPrice;
   mode: 'checkout' | 'upgrade';
 };
 
@@ -88,7 +88,7 @@ const FEATURE_LABELS: Record<string, string> = {
   API_ACCESS: 'Accès API',
 };
 
-function getFeatureValue(plan: Plan, code: string) {
+function getFeatureValue(plan: BillingPlan, code: string) {
   return plan.features?.find((feature) => feature.code === code)?.value ?? null;
 }
 
@@ -110,16 +110,16 @@ function featureLabel(code: string, value: unknown) {
   return label;
 }
 
-function getPrice(plan: Plan, interval: BillingInterval) {
+function getPrice(plan: BillingPlan, interval: BillingInterval) {
   return plan.prices?.find((price) => price.interval === interval && price.active) ?? null;
 }
 
-function planOrder(plan?: Plan | null) {
+function planOrder(plan?: BillingPlan | null) {
   if (!plan) return 0;
   return PLAN_ORDER[plan.slug.toLowerCase()] ?? 0;
 }
 
-function currentPlan(subscription: Subscription | null) {
+function currentPlan(subscription: BillingSubscription | null) {
   return subscription?.planPrice?.plan ?? null;
 }
 
@@ -144,7 +144,7 @@ function formatDate(value?: string | Date | null) {
 
 export default function BillingPlans() {
   const { data: plans, isLoading: plansLoading } = useBillingPlans();
-  const { data: subscription, isLoading: subscriptionLoading } = useBillingSubscription();
+  const { data: subscription, isLoading: subscriptionLoading } = useCurrentSubscription();
 
   const checkoutMutation = useCreateSubscriptionCheckout();
   const upgradeMutation = useUpgradeSubscription();
@@ -156,8 +156,15 @@ export default function BillingPlans() {
   const [payerAlias, setPayerAlias] = useState('');
 
   const loading = plansLoading || subscriptionLoading;
-  const current = currentPlan(subscription ?? null);
-  const currentPriceId = subscription?.planPriceId;
+  const endedByScheduledCancellation =
+    subscription?.status === SubscriptionStatus.EXPIRED && Boolean(subscription.canceledAt);
+  const current = endedByScheduledCancellation ? null : currentPlan(subscription ?? null);
+  const currentPriceId = endedByScheduledCancellation ? null : subscription?.planPriceId;
+  const canSelectPlan =
+    !subscription ||
+    endedByScheduledCancellation ||
+    ([SubscriptionStatus.TRIAL, SubscriptionStatus.ACTIVE].includes(subscription.status) &&
+      !subscription.cancelAtPeriodEnd);
 
   const paymentMethods = PROVIDER_METHODS[provider];
 
@@ -166,7 +173,8 @@ export default function BillingPlans() {
     [plans],
   );
 
-  function openPlanAction(plan: Plan, price: PlanPrice) {
+  function openPlanAction(plan: BillingPlan, price: BillingPlanPrice) {
+    if (!canSelectPlan) return;
     if (current && current.slug.toLowerCase() === plan.slug.toLowerCase()) return;
 
     const mode = current ? 'upgrade' : 'checkout';
@@ -264,7 +272,9 @@ export default function BillingPlans() {
           <CardHeader>
             <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
               <div>
-                <CardDescription>Votre abonnement actuel</CardDescription>
+                <CardDescription>
+                  {endedByScheduledCancellation ? 'Votre dernier abonnement' : 'Votre abonnement actuel'}
+                </CardDescription>
                 <CardTitle className="mt-1 text-xl">
                   {subscription.planPrice?.plan?.name ?? 'Plan actuel'}
                 </CardTitle>
@@ -296,7 +306,11 @@ export default function BillingPlans() {
                 <ShieldCheck className="size-4" /> Renouvellement
               </div>
               <p className="font-medium">
-                {subscription.cancelAtPeriodEnd ? 'Annulation en fin de période' : 'Renouvellement actif'}
+                {subscription.status === SubscriptionStatus.EXPIRED || subscription.status === SubscriptionStatus.CANCELED
+                  ? 'Abonnement terminé'
+                  : subscription.cancelAtPeriodEnd
+                    ? 'Annulation en fin de période'
+                    : 'Renouvellement manuel'}
               </p>
             </div>
           </CardContent>
@@ -307,7 +321,7 @@ export default function BillingPlans() {
         {sortedPlans.map((plan) => {
           const price = getPrice(plan, interval);
           const isCurrent = !!current && current.slug.toLowerCase() === plan.slug.toLowerCase();
-          const canUpgrade = !current || planOrder(plan) > planOrder(current);
+          const canUpgrade = canSelectPlan && (!current || planOrder(plan) > planOrder(current));
           const featureValues = (plan.features ?? [])
             .map((feature) => featureLabel(feature.code, feature.value))
             .filter(Boolean)

@@ -11,6 +11,7 @@ import {
   Clock3,
   ExternalLink,
   Loader2,
+  LogIn,
   RefreshCw,
   ShieldCheck,
   XCircle,
@@ -58,7 +59,7 @@ function formatDate(value?: string | null) {
 export default function BillingPaymentStatusPage() {
   const params = useParams<{ transactionId: string }>();
   const router = useRouter();
-  const { user } = useAuth();
+  const { user, isLoading: isAuthLoading } = useAuth();
   const transactionId = useMemo(() => {
     const raw = params?.transactionId;
     const parsed = Number(Array.isArray(raw) ? raw[0] : raw);
@@ -116,23 +117,40 @@ export default function BillingPaymentStatusPage() {
   }
 
   if (payment.isError || !transaction) {
+    const sessionExpired = !isAuthLoading && !user;
+    const returnTo = transactionId ? `/billing/payment/${transactionId}` : '/settings/billing';
+    const loginHref = `/login?next=${encodeURIComponent(returnTo)}`;
+
     return (
       <main className="flex min-h-screen items-center justify-center p-6">
         <Card className="w-full max-w-lg">
           <CardHeader>
-            <CardTitle>Impossible de retrouver le paiement</CardTitle>
+            <CardTitle>{sessionExpired ? 'Votre session a expiré' : 'Impossible de retrouver le paiement'}</CardTitle>
             <CardDescription>
-              {payment.error?.message || 'La transaction demandée est introuvable.'}
+              {sessionExpired
+                ? 'Reconnectez-vous à Hofeti pour consulter cette transaction et reprendre le paiement. Vous serez ensuite redirigé vers cette page.'
+                : payment.error?.message || 'La transaction demandée est introuvable.'}
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-wrap gap-2">
-            <Button onClick={() => payment.refetch()}>
-              <RefreshCw className="size-4" />
-              Réessayer
-            </Button>
-            <Button asChild variant="outline">
-              <Link href={defaultBackHref}>Retour</Link>
-            </Button>
+            {sessionExpired ? (
+              <Button asChild>
+                <Link href={loginHref}>
+                  <LogIn className="size-4" />
+                  Se reconnecter et reprendre le paiement
+                </Link>
+              </Button>
+            ) : (
+              <>
+                <Button onClick={() => payment.refetch()}>
+                  <RefreshCw className="size-4" />
+                  Réessayer
+                </Button>
+                <Button asChild variant="outline">
+                  <Link href={defaultBackHref}>Retour</Link>
+                </Button>
+              </>
+            )}
           </CardContent>
         </Card>
       </main>
@@ -266,7 +284,22 @@ export default function BillingPaymentStatusPage() {
                 </div>
               )}
 
+            {isPending && !user && !isAuthLoading && (
+              <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-100">
+                Votre session Hofeti a expiré. Reconnectez-vous pour reprendre ce paiement ; la transaction reste en attente.
+              </div>
+            )}
+
             <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
+              {isPending && !user && !isAuthLoading && (
+                <Button asChild variant="outline">
+                  <Link href={`/login?next=${encodeURIComponent(`/billing/payment/${transaction.id}`)}`}>
+                    <LogIn className="size-4" />
+                    Se reconnecter pour continuer
+                  </Link>
+                </Button>
+              )}
+
               {isPending && (
                 <Button variant="outline" onClick={verifyNow} disabled={verify.isPending}>
                   {verify.isPending ? (

@@ -8,6 +8,7 @@ import {
   CheckCircle2,
   Clock3,
   CreditCard,
+  Loader2,
   ShieldAlert,
   XCircle,
 } from 'lucide-react';
@@ -20,17 +21,36 @@ import { SubscriptionStatus } from '@/types/enums';
 import type { BillingSubscription } from '../types/billing';
 import { intervalLabels } from '../lib/billingLabels';
 import { BillingCancelSubscriptionDialog } from './BillingCancelSubscriptionDialog';
+import { useResumeSubscription } from '../hooks/useBilling.hooks';
+
+const GRACE_PERIOD_DAYS = 5;
+const DAY_IN_MS = 24 * 60 * 60 * 1000;
 
 function formatDate(value: string | null | undefined) {
   if (!value) return '—';
   return new Intl.DateTimeFormat('fr-FR', { dateStyle: 'medium' }).format(new Date(value));
 }
 
+function formatDateTime(value: Date | null) {
+  if (!value || Number.isNaN(value.getTime())) return '—';
+  return new Intl.DateTimeFormat('fr-FR', {
+    dateStyle: 'long',
+    timeStyle: 'short',
+  }).format(value);
+}
+
+function getGracePeriodEnd(periodEnd: string | null | undefined) {
+  if (!periodEnd) return null;
+  const periodEndTime = new Date(periodEnd).getTime();
+  if (!Number.isFinite(periodEndTime)) return null;
+  return new Date(periodEndTime + GRACE_PERIOD_DAYS * DAY_IN_MS);
+}
+
 function daysUntil(value: string | null | undefined) {
   if (!value) return null;
   const target = new Date(value).getTime();
-  const now = Date.now();
-  return Math.max(0, Math.ceil((target - now) / 86_400_000));
+  if (!Number.isFinite(target)) return null;
+  return Math.max(0, Math.ceil((target - Date.now()) / DAY_IN_MS));
 }
 
 const subscriptionStatusLabels: Record<SubscriptionStatus, string> = {
@@ -64,15 +84,31 @@ export function SubscriptionLifecycleCard({
   subscription: BillingSubscription;
 }) {
   const [cancelOpen, setCancelOpen] = useState(false);
+  const resumeSubscription = useResumeSubscription();
   const price = Number(subscription.planPrice.amount);
   const trialDays = daysUntil(subscription.trialEndsAt);
-  const currentInvoice = subscription.invoices?.find((invoice) => invoice.status !== 'PAID');
-  const pendingTransaction = currentInvoice?.transactions?.find(
-    (transaction) => transaction.status === 'PENDING' || transaction.status === 'PROCESSING',
-  );
+  const unpaidInvoices = [...(subscription.invoices ?? [])]
+    .filter((invoice) => invoice.status !== 'PAID')
+    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  const currentInvoice = unpaidInvoices[0] ?? null;
+  const pendingTransaction = [...(currentInvoice?.transactions ?? [])]
+    .filter((transaction) => transaction.status === 'PENDING' || transaction.status === 'PROCESSING')
+    .sort((a, b) => new Date(b.initiatedAt ?? 0).getTime() - new Date(a.initiatedAt ?? 0).getTime())[0];
+  const gracePeriodEnd = getGracePeriodEnd(subscription.currentPeriodEnd);
+  const invoiceActionHref = pendingTransaction
+    ? `/billing/payment/${pendingTransaction.id}`
+    : currentInvoice
+      ? `/settings/billing/invoices/${currentInvoice.id}`
+      : null;
   const scheduled = subscription.scheduledPlanPrice;
 
   const status = subscription.status;
+  const canResumeScheduledCancellation =
+    subscription.cancelAtPeriodEnd &&
+    status !== SubscriptionStatus.EXPIRED &&
+    new Date(subscription.currentPeriodEnd).getTime() > Date.now();
+  const endedByScheduledCancellation =
+    status === SubscriptionStatus.EXPIRED && Boolean(subscription.canceledAt);
   const statusIcon = useMemo(() => {
     switch (status) {
       case SubscriptionStatus.ACTIVE:
@@ -105,18 +141,20 @@ export function SubscriptionLifecycleCard({
       )}
 
       {subscription.status === SubscriptionStatus.PAST_DUE && (
-        <Alert variant="destructive">
+        <Alert className="border-amber-300 bg-amber-50 text-amber-950 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-100">
           <ShieldAlert className="size-4" />
-          <AlertTitle>Paiement requis</AlertTitle>
+          <AlertTitle>Paiement requis — délai de grâce de 5 jours</AlertTitle>
           <AlertDescription className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <span>
-              Votre abonnement est en attente d’un paiement confirmé. Réglez la facture en cours pour réactiver le service.
+              Votre échéance était fixée au {formatDate(subscription.currentPeriodEnd)}. Vous disposez de cinq jours de grâce,
+              jusqu’au {formatDateTime(gracePeriodEnd)}. Pendant ce délai, votre espace reste accessible. Après cette date,
+              les fonctionnalités de gestion seront suspendues.
             </span>
-            {pendingTransaction && (
-              <Button size="sm" asChild variant="outline">
-                <Link href={`/billing/payment/${pendingTransaction.id}`}>
+            {invoiceActionHref && !subscription.cancelAtPeriodEnd && (
+              <Button size="sm" asChild variant="outline" className="shrink-0">
+                <Link href={invoiceActionHref}>
                   <CreditCard className="size-4" />
-                  Poursuivre le paiement
+                  {pendingTransaction ? 'Reprendre le paiement' : 'Régulariser la facture'}
                 </Link>
               </Button>
             )}
@@ -124,12 +162,50 @@ export function SubscriptionLifecycleCard({
         </Alert>
       )}
 
-      {subscription.cancelAtPeriodEnd && (
+      {subscription.status === SubscriptionStatus.EXPIRED && (
+        <Alert variant="destructive">
+          <XCircle className="size-4" />
+          <AlertTitle>
+            {endedByScheduledCancellation ? 'Votre abonnement a pris fin' : 'Votre abonnement a expiré'}
+          </AlertTitle>
+          <AlertDescription className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <span>
+              {endedByScheduledCancellation
+                ? 'Votre résiliation est arrivée à son terme. L’abonnement n’est plus actif et les fonctionnalités de gestion sont suspendues.'
+                : 'Le délai de grâce de cinq jours est terminé et les fonctionnalités de gestion sont suspendues. La facturation reste accessible : réglez la facture en attente pour réactiver votre abonnement sans recréer votre organisation.'}
+            </span>
+            {invoiceActionHref && (
+              <Button size="sm" asChild variant="outline" className="shrink-0">
+                <Link href={invoiceActionHref}>
+                  <CreditCard className="size-4" />
+                  {pendingTransaction ? 'Reprendre le paiement' : 'Régulariser maintenant'}
+                </Link>
+              </Button>
+            )}
+          </AlertDescription>
+        </Alert>
+      )}
+
+      {subscription.cancelAtPeriodEnd && status !== SubscriptionStatus.EXPIRED && (
         <Alert>
           <CalendarClock className="size-4" />
           <AlertTitle>Résiliation programmée</AlertTitle>
-          <AlertDescription>
-            Votre abonnement reste actif jusqu’au {formatDate(subscription.currentPeriodEnd)}. Il ne sera pas renouvelé ensuite.
+          <AlertDescription className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <span>
+              Votre abonnement reste actif jusqu’au {formatDate(subscription.currentPeriodEnd)}. Il ne sera pas renouvelé ensuite.
+            </span>
+            {canResumeScheduledCancellation && (
+              <Button
+                size="sm"
+                variant="outline"
+                className="shrink-0"
+                disabled={resumeSubscription.isPending}
+                onClick={() => resumeSubscription.mutate()}
+              >
+                {resumeSubscription.isPending && <Loader2 className="size-4 animate-spin" />}
+                {resumeSubscription.isPending ? 'Annulation…' : 'Annuler la résiliation'}
+              </Button>
+            )}
           </AlertDescription>
         </Alert>
       )}

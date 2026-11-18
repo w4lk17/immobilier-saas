@@ -10,6 +10,7 @@ import {
   BillingPaymentTransactionDetail,
   CreateInvoicePaymentPayload,
   InvoicePaymentResponse,
+  SubscriptionStatusSummary,
 } from '../types/billing';
 
 export const BILLING_QUERY_KEY = ['billing'];
@@ -30,6 +31,17 @@ export function useCurrentSubscription(enabled = true) {
     queryFn: billingService.getCurrentSubscription,
     staleTime: 1000 * 60 * 2,
     enabled,
+  });
+}
+
+export function useSubscriptionStatusSummary(organizationId?: number, enabled = true) {
+  return useQuery<SubscriptionStatusSummary | null, Error>({
+    queryKey: [...BILLING_QUERY_KEY, 'subscription-status-summary', organizationId ?? 'none'],
+    queryFn: billingService.getSubscriptionStatusSummary,
+    staleTime: 1000 * 30,
+    refetchInterval: enabled ? 1000 * 60 : false,
+    refetchOnWindowFocus: true,
+    enabled: enabled && Number.isInteger(organizationId) && (organizationId as number) > 0,
   });
 }
 
@@ -137,6 +149,21 @@ export function useCancelSubscription() {
     },
     onError: (error: any) => {
       toast.error(error.response?.data?.message || 'Impossible de résilier l’abonnement.');
+    },
+  });
+}
+
+export function useResumeSubscription() {
+  const queryClient = useQueryClient();
+
+  return useMutation<BillingSubscription, Error, void>({
+    mutationFn: billingService.resume,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: BILLING_QUERY_KEY });
+      toast.success('La résiliation programmée a été annulée.');
+    },
+    onError: (error: any) => {
+      toast.error(error.response?.data?.message || 'Impossible d’annuler la résiliation.');
     },
   });
 }

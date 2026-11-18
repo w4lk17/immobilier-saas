@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { AlertCircle, Loader2, Smartphone, WalletCards } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { formatCurrency } from '@/lib/utils';
 import { BillingInterval, PaymentMethodType, PaymentProvider } from '@/types/enums';
 import { intervalLabels, paymentMethodLabels, paymentProviderLabels } from '../lib/billingLabels';
@@ -56,6 +57,7 @@ export function BillingCheckoutDialog({
   const [method, setMethod] = useState<PaymentMethodType>(methods[0]);
   const [isProcessing, setIsProcessing] = useState(false);
   const [message, setMessage] = useState('');
+  const [payerAlias, setPayerAlias] = useState('');
   const isUpgrade = Boolean(subscription && subscription.status === 'ACTIVE');
 
   useEffect(() => {
@@ -63,11 +65,16 @@ export function BillingCheckoutDialog({
       setMethod(methodsForProvider(provider)[0]);
       setIsProcessing(false);
       setMessage('');
+      setPayerAlias('');
     }
   }, [open, price.id]);
 
   const runPayment = async () => {
     setMessage('');
+    if (provider === PaymentProvider.PI_SPI && !payerAlias.trim()) {
+      setMessage('Veuillez renseigner votre identifiant PI-SPI (alias ou numéro associé).');
+      return;
+    }
     setIsProcessing(true);
 
     try {
@@ -75,6 +82,7 @@ export function BillingCheckoutDialog({
         planPriceId: price.id,
         provider,
         method,
+        ...(provider === PaymentProvider.PI_SPI ? { payerAlias: payerAlias.trim() } : {}),
       };
 
       const response = isUpgrade
@@ -84,6 +92,12 @@ export function BillingCheckoutDialog({
       onOpenChange(false);
       router.push(`/billing/payment/${response.payment.id}`);
     } catch (error: any) {
+      const activeTransactionId = error?.response?.data?.transactionId;
+      if (activeTransactionId) {
+        onOpenChange(false);
+        router.push(`/billing/payment/${activeTransactionId}`);
+        return;
+      }
       setMessage(
         error?.response?.data?.message ||
         error?.message ||
@@ -150,6 +164,20 @@ export function BillingCheckoutDialog({
             </div>
           </div>
 
+          {provider === PaymentProvider.PI_SPI && (
+            <div className="space-y-2">
+              <label htmlFor="subscription-pi-spi-alias" className="text-sm font-medium">Identifiant PI-SPI (alias ou numéro)</label>
+              <Input
+                id="subscription-pi-spi-alias"
+                value={payerAlias}
+                onChange={(event) => setPayerAlias(event.target.value)}
+                placeholder="Ex. alias ou numéro associé à PI-SPI"
+                disabled={isProcessing}
+                autoComplete="off"
+              />
+            </div>
+          )}
+
           {provider === PaymentProvider.MOCK && (
             <div className="flex items-start gap-3 rounded-lg border border-dashed p-3 text-sm">
               <AlertCircle className="mt-0.5 size-4 shrink-0" />
@@ -173,7 +201,7 @@ export function BillingCheckoutDialog({
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isProcessing}>
             Annuler
           </Button>
-          <Button onClick={runPayment} disabled={isProcessing}>
+          <Button onClick={runPayment} disabled={isProcessing || (provider === PaymentProvider.PI_SPI && !payerAlias.trim())}>
             {isProcessing && <Loader2 className="size-4 animate-spin" />}
             {isProcessing ? 'Initialisation…' : isUpgrade ? 'Continuer vers le paiement' : 'Souscrire et payer'}
           </Button>

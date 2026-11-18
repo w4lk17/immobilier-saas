@@ -61,6 +61,7 @@ export function BillingPlanCard({
     ? plan.prices.find((item) => item.id === currentPlanPriceId)?.interval
     : undefined;
 
+  const isTrialCheckout = Boolean(hasSubscription && subscriptionStatus === 'TRIAL');
   const currentOrder = currentPlanSlug ? planOrder(currentPlanSlug) : null;
   const targetOrder = planOrder(plan.slug);
   const canUpgrade = Boolean(
@@ -91,7 +92,13 @@ export function BillingPlanCard({
   let icon = null;
   let action: (() => void) | undefined;
 
-  if (isCurrent && !isSamePlanDifferentInterval) {
+  if (isTrialCheckout) {
+    // Un abonnement TRIAL doit pouvoir choisir son premier plan payant.
+    // Cela inclut le plan d'essai actuel et une autre périodicité.
+    actionLabel = isCurrent ? 'Souscrire à ce plan' : `Choisir ${plan.name}`;
+    actionVariant = 'default';
+    action = () => price && onSelect?.(plan, price.id);
+  } else if (isCurrent && !isSamePlanDifferentInterval) {
     actionLabel = 'Plan actuel';
     disabled = true;
     actionVariant = 'outline';
@@ -138,7 +145,9 @@ export function BillingPlanCard({
             </p>
           </div>
           <div className="flex flex-wrap justify-end gap-2">
-            {isCurrent && <Badge variant="default">Plan actuel</Badge>}
+            {isCurrent && (
+              <Badge variant="default">{isTrialCheckout ? 'Essai en cours' : 'Plan actuel'}</Badge>
+            )}
             {isScheduledTarget && <Badge variant="secondary">Programmé</Badge>}
             {plan.slug.toLowerCase() === 'pro' && !isCurrent && !isScheduledTarget && <Badge variant="outline">Complet</Badge>}
           </div>
@@ -174,7 +183,7 @@ export function BillingPlanCard({
           ))}
         </div>
 
-        {isSamePlanDifferentInterval && (
+        {isSamePlanDifferentInterval && !isTrialCheckout && (
           <div className="rounded-lg border border-dashed p-3 text-xs text-muted-foreground">
             Le changement mensuel ↔ annuel sera activé avec le parcours dédié de périodicité.
           </div>

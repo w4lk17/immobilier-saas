@@ -7,6 +7,7 @@ import { formatCurrency } from '@/lib/utils';
 import { formatDate } from '@/lib/dateUtils';
 import { BillingSubscription } from '../types/billing';
 import { BillingStatusBadge } from './BillingStatusBadge';
+import { SubscriptionStatus } from '@/types/enums';
 import { intervalLabels, getPlanFeatureLabel, formatPlanFeatureValue } from '../lib/billingLabels';
 
 function amountAsNumber(value: number | string) {
@@ -75,7 +76,7 @@ export function CurrentSubscriptionCard({ subscription }: { subscription: Billin
             </div>
           )}
 
-          {subscription.cancelAtPeriodEnd && (
+          {subscription.cancelAtPeriodEnd && subscription.status !== SubscriptionStatus.EXPIRED && (
             <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm">
               <div className="font-medium">Résiliation programmée</div>
               <div className="text-muted-foreground">

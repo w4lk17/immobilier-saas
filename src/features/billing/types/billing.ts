@@ -159,6 +159,14 @@ export interface BillingSubscription {
   events: BillingSubscriptionEvent[];
 }
 
+
+export interface SubscriptionStatusSummary {
+  status: SubscriptionStatus;
+  currentPeriodEnd: string;
+  cancelAtPeriodEnd: boolean;
+  planName: string;
+}
+
 export interface CreateSubscriptionPaymentPayload {
   planPriceId: number;
   provider: PaymentProvider;
@@ -179,7 +187,5 @@ export interface SubscriptionPaymentResponse {
   payment: BillingPaymentTransaction;
 }
 
-export interface InvoicePaymentResponse {
-  invoice: BillingInvoice;
-  payment: BillingPaymentTransaction;
-}
+/** The invoice-payment endpoint returns the PaymentTransaction directly. */
+export type InvoicePaymentResponse = BillingPaymentTransaction;

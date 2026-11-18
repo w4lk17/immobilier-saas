@@ -8,6 +8,9 @@ import { Notification } from "@/components/shared/Notifications";
 import { ModeSwitcher } from "@/components/shared/ModeSwitcher";
 import { Separator } from "@/components/ui/separator";
 
+import { SubscriptionExpiredBanner } from "@/features/billing/components/SubscriptionExpiredBanner";
+import { SubscriptionAccessGate } from "@/features/billing/components/SubscriptionAccessGate";
+
 export default async function ManagerLayout({
 	children,
 }: {
@@ -35,10 +38,12 @@ export default async function ManagerLayout({
 							</div>
 						</div>
 					</header>
+
+					<SubscriptionExpiredBanner />
 					<div className="container-wrapper section-soft flex flex-1 flex-col pb-6">
 						<div className="theme-container flex scroll-mt-20 flex-col">
 							<div className="bg-background flex flex-col overflow-hidden rounded-lg m-4 border bg-clip-padding md:flex-1 xl:rounded-xl">
-								{children}
+								<SubscriptionAccessGate>{children}</SubscriptionAccessGate>
 							</div>
 						</div>
 					</div>

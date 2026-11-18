@@ -9,6 +9,7 @@ import {
   CreateInvoicePaymentPayload,
   InvoicePaymentResponse,
   RentPaymentTransactionListResponse,
+  SubscriptionStatusSummary,
 } from '../types/billing';
 
 const billingService = {
@@ -19,6 +20,11 @@ const billingService = {
 
   async getCurrentSubscription(): Promise<BillingSubscription | null> {
     const response = await api.get<BillingSubscription | null>('/billing/subscription');
+    return response.data;
+  },
+
+  async getSubscriptionStatusSummary(): Promise<SubscriptionStatusSummary | null> {
+    const response = await api.get<SubscriptionStatusSummary | null>('/billing/subscription/status');
     return response.data;
   },
 
@@ -51,6 +57,7 @@ const billingService = {
     payload: CreateInvoicePaymentPayload,
     idempotencyKey?: string,
   ): Promise<InvoicePaymentResponse> {
+    // The backend returns the created PaymentTransaction directly.
     const response = await api.post<InvoicePaymentResponse>(
       `/billing/payments/invoice/${invoiceId}`,
       payload,
@@ -97,6 +104,11 @@ const billingService = {
 
   async cancel(): Promise<BillingSubscription> {
     const response = await api.delete<BillingSubscription>('/billing/subscription');
+    return response.data;
+  },
+
+  async resume(): Promise<BillingSubscription> {
+    const response = await api.post<BillingSubscription>('/billing/subscription/resume');
     return response.data;
   },
 
