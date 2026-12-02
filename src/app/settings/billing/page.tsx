@@ -1,7 +1,7 @@
 'use client';
 
-import { useState } from 'react';
-import { AlertCircle, CreditCard, Loader2, ReceiptText } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { AlertCircle, ChevronLeft, ChevronRight, CreditCard, Loader2, ReceiptText } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -10,6 +10,7 @@ import { BillingInterval } from '@/types/enums';
 import {
   useBillingPlans,
   useCurrentSubscription,
+  useSubscriptionInvoices,
 } from '@/features/billing/hooks/useBilling.hooks';
 import { BillingPlanCard } from '@/features/billing/components/BillingPlanCard';
 import { BillingInvoicesTable } from '@/features/billing/components/BillingInvoicesTable';
@@ -22,7 +23,9 @@ import Link from 'next/link';
 
 export default function BillingSettingsPage() {
   const [interval, setInterval] = useState<BillingInterval>(BillingInterval.MONTHLY);
-  const [selected, setSelected] = useState<{ plan: BillingPlan; priceId: number } | null>(null);
+  const [invoicePage, setInvoicePage] = useState(1);
+  const invoicePageSize = 10;
+  const [selected, setSelected] = useState<{ plan: BillingPlan; priceId: number; replacePendingRenewal: boolean } | null>(null);
   const [downgrade, setDowngrade] = useState<{ plan: BillingPlan; price: BillingPlanPrice } | null>(null);
 
   const {
@@ -39,9 +42,44 @@ export default function BillingSettingsPage() {
     error: plansError,
   } = useBillingPlans();
 
+  const {
+    data: invoiceHistory,
+    isLoading: isInvoiceHistoryLoading,
+    isError: isInvoiceHistoryError,
+    error: invoiceHistoryError,
+    isFetching: isInvoiceHistoryFetching,
+  } = useSubscriptionInvoices(invoicePage, invoicePageSize);
+
   const isLoading = isSubscriptionLoading || isPlansLoading;
-  const currentPlan = subscription?.planPrice?.plan;
-  const hasSubscription = Boolean(subscription);
+  const invoiceTotalPages = invoiceHistory?.totalPages ?? 1;
+
+  useEffect(() => {
+    if (invoiceHistory && invoicePage > invoiceHistory.totalPages) {
+      setInvoicePage(invoiceHistory.totalPages);
+    }
+  }, [invoiceHistory, invoicePage]);
+
+  // A subscription expired after its scheduled end-of-period cancellation is
+  // retained for history, but must no longer block a fresh plan selection.
+  // The backend createCheckout() explicitly allows this EXPIRED + canceledAt case.
+  const endedByScheduledCancellation = Boolean(
+    subscription?.status === 'EXPIRED' && subscription.canceledAt != null,
+  );
+  const subscriptionForPlanSelection = endedByScheduledCancellation ? null : subscription;
+  const currentPlanForSelection = subscriptionForPlanSelection?.planPrice?.plan;
+  const hasSubscriptionForPlanSelection = Boolean(subscriptionForPlanSelection);
+  const hasUnpaidSubscriptionInvoice = Boolean(subscription?.invoices?.some((invoice) =>
+    invoice.type === 'SUBSCRIPTION' &&
+    (invoice.status === 'PENDING' || invoice.status === 'OVERDUE') &&
+    Number(invoice.paidAmount) <= 0,
+  ));
+  const allowPendingRenewalChange = Boolean(
+    subscriptionForPlanSelection &&
+    !subscriptionForPlanSelection.cancelAtPeriodEnd &&
+    hasUnpaidSubscriptionInvoice &&
+    (subscriptionForPlanSelection.status === 'PAST_DUE' ||
+      (subscriptionForPlanSelection.status === 'EXPIRED' && !subscriptionForPlanSelection.canceledAt)),
+  );
 
   if (isLoading) {
     return (
@@ -116,14 +154,19 @@ export default function BillingSettingsPage() {
               key={plan.id}
               plan={plan}
               interval={interval}
-              isCurrent={subscription?.planPrice.planId === plan.id}
-              currentPlanSlug={currentPlan?.slug}
-              currentPlanPriceId={subscription?.planPriceId}
-              hasSubscription={hasSubscription}
-              subscriptionStatus={subscription?.status}
-              cancelAtPeriodEnd={subscription?.cancelAtPeriodEnd}
-              scheduledPlanPriceId={subscription?.scheduledPlanPriceId}
-              onSelect={(selectedPlan, priceId) => setSelected({ plan: selectedPlan, priceId })}
+              isCurrent={subscriptionForPlanSelection?.planPrice.planId === plan.id}
+              currentPlanSlug={currentPlanForSelection?.slug}
+              currentPlanPriceId={subscriptionForPlanSelection?.planPriceId}
+              hasSubscription={hasSubscriptionForPlanSelection}
+              subscriptionStatus={subscriptionForPlanSelection?.status}
+              cancelAtPeriodEnd={subscriptionForPlanSelection?.cancelAtPeriodEnd}
+              scheduledPlanPriceId={subscriptionForPlanSelection?.scheduledPlanPriceId}
+              allowPendingRenewalChange={allowPendingRenewalChange}
+              onSelect={(selectedPlan, priceId) => setSelected({
+                plan: selectedPlan,
+                priceId,
+                replacePendingRenewal: allowPendingRenewalChange,
+              })}
               onDowngrade={(selectedPlan, price) => setDowngrade({ plan: selectedPlan, price })}
             />
           ))}
@@ -134,12 +177,58 @@ export default function BillingSettingsPage() {
         <div>
           <h2 className="text-xl font-semibold">Historique des factures</h2>
           <p className="text-sm text-muted-foreground">
-            Les dernières factures d’abonnement remontées par le backend Billing.
+            Toutes les factures d’abonnement de votre organisation, y compris celles de vos abonnements précédents.
           </p>
         </div>
 
-        {subscription?.invoices?.length ? (
-          <BillingInvoicesTable invoices={subscription.invoices} />
+        {isInvoiceHistoryError ? (
+          <Alert variant="destructive">
+            <AlertCircle className="size-4" />
+            <AlertTitle>Impossible de charger l’historique des factures</AlertTitle>
+            <AlertDescription>
+              {invoiceHistoryError?.message || 'Une erreur est survenue lors du chargement des factures.'}
+            </AlertDescription>
+          </Alert>
+        ) : isInvoiceHistoryLoading && !invoiceHistory ? (
+          <div className="flex min-h-28 items-center justify-center gap-2 text-sm text-muted-foreground">
+            <Loader2 className="size-4 animate-spin" />
+            Chargement de l’historique des factures…
+          </div>
+        ) : invoiceHistory?.items.length ? (
+          <>
+            <div className={isInvoiceHistoryFetching ? 'opacity-70 transition-opacity' : undefined}>
+              <BillingInvoicesTable invoices={invoiceHistory.items} />
+            </div>
+            <div className="flex flex-col gap-3 border-t pt-4 sm:flex-row sm:items-center sm:justify-between">
+              <p className="text-sm text-muted-foreground">
+                {invoiceHistory.total} facture(s) d’abonnement · Page {invoiceHistory.page} sur {invoiceTotalPages}
+              </p>
+              {invoiceTotalPages > 1 && (
+                <div className="flex w-full gap-2 sm:w-auto">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="min-w-0 flex-1 sm:flex-none"
+                    onClick={() => setInvoicePage((page) => Math.max(1, page - 1))}
+                    disabled={invoiceHistory.page <= 1 || isInvoiceHistoryFetching}
+                  >
+                    <ChevronLeft className="size-4" />
+                    Précédent
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="min-w-0 flex-1 sm:flex-none"
+                    onClick={() => setInvoicePage((page) => Math.min(invoiceTotalPages, page + 1))}
+                    disabled={invoiceHistory.page >= invoiceTotalPages || isInvoiceHistoryFetching}
+                  >
+                    Suivant
+                    <ChevronRight className="size-4" />
+                  </Button>
+                </div>
+              )}
+            </div>
+          </>
         ) : (
           <Card>
             <CardHeader>
@@ -162,6 +251,7 @@ export default function BillingSettingsPage() {
           plan={selected.plan}
           price={selected.plan.prices.find((item) => item.id === selected.priceId)!}
           subscription={subscription ?? null}
+          replacePendingRenewal={selected.replacePendingRenewal}
         />
       )}
 

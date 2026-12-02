@@ -146,7 +146,7 @@ export default function BillingTransactionsPage() {
       </Card>
 
       <div className="rounded-lg border border-dashed p-3 text-xs text-muted-foreground">
-        <span className="font-medium">Note :</span> cette vue utilise les transactions des 10 dernières factures d’abonnement actuellement renvoyées par l’API Billing.
+        <span className="font-medium">Note :</span> cette vue présente les transactions liées aux factures d’abonnement.
       </div>
     </div>
   );

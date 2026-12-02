@@ -8,7 +8,7 @@ import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { ManagerForm } from "@/features/managers/components/ManagerForm";
 import { useManager, useUpdateManager } from "@/features/managers/hooks/useManagers.hooks";
-import { ManagerUpdateFormData } from "@/features/managers/schemas/managerSchemas";
+import { UpdateManagerFormData } from "@/features/managers/schemas/managerSchemas";
 import { Button } from "@/components/ui/button";
 
 export default function EditManagerPage() {
@@ -19,7 +19,7 @@ export default function EditManagerPage() {
 	const { data: manager, isLoading: isLoadingManager, isError, error } = useManager(managerId);
 	const updateManagerMutation = useUpdateManager();
 
-	const handleSubmit = async (data: ManagerUpdateFormData) => {
+	const handleSubmit = async (data: UpdateManagerFormData) => {
 		if (!managerId) return;
 		await updateManagerMutation.mutateAsync({ id: managerId, data });
 		router.push("/admin/managers");

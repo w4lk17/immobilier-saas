@@ -15,4 +15,5 @@ export const invoiceStatusLabels: Record<InvoiceStatus, string> = {
   [InvoiceStatus.PARTIAL]: "Partielle",
   [InvoiceStatus.PAID]: "Payée",
   [InvoiceStatus.OVERDUE]: "En retard",
+  [InvoiceStatus.CANCELLED]: "Annulée",
 };

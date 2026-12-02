@@ -26,6 +26,7 @@ const invoiceStatusVariant = {
   PAID: 'success',
   PARTIAL: 'outline',
   OVERDUE: 'destructive',
+  CANCELLED: 'secondary',
 } as const;
 
 export function BillingInvoicesTable({ invoices }: { invoices: BillingInvoice[] }) {
@@ -38,28 +39,33 @@ export function BillingInvoicesTable({ invoices }: { invoices: BillingInvoice[] 
             <TableHead>Type</TableHead>
             <TableHead>Émise le</TableHead>
             <TableHead>Montant</TableHead>
-            <TableHead>Solde</TableHead>
             <TableHead>Statut</TableHead>
             <TableHead className="text-right">Action</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           {invoices.map((invoice) => {
-            const remaining = Math.max(amount(invoice.amountDue) - amount(invoice.paidAmount), 0);
             return (
               <TableRow key={invoice.id}>
                 <TableCell>
                   <div className="flex items-center gap-2">
                     <ReceiptText className="size-4 text-muted-foreground" />
-                    <span className="font-medium">{invoice.invoiceNumber}</span>
+                    <div className="min-w-0">
+                      <span className="font-medium">{invoice.invoiceNumber}</span>
+                      {invoice.replacedBy ? (
+                        <p className="mt-0.5 text-xs text-muted-foreground">
+                          Remplacée par{' '}
+                          <Link className="underline underline-offset-2" href={`/settings/billing/invoices/${invoice.replacedBy.id}`}>
+                            {invoice.replacedBy.invoiceNumber}
+                          </Link>
+                        </p>
+                      ) : null}
+                    </div>
                   </div>
                 </TableCell>
                 <TableCell>{invoiceTypeLabels[invoice.type] ?? invoice.type}</TableCell>
                 <TableCell>{formatDate(invoice.createdAt, 'dd/MM/yyyy')}</TableCell>
                 <TableCell>{formatCurrency(amount(invoice.amountDue))}</TableCell>
-                <TableCell className={remaining > 0 ? 'font-medium' : 'text-muted-foreground'}>
-                  {formatCurrency(remaining)}
-                </TableCell>
                 <TableCell>
                   <Badge variant={invoiceStatusVariant[invoice.status] ?? 'outline'}>
                     {invoiceStatusLabels[invoice.status] ?? invoice.status}

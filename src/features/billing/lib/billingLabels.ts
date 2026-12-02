@@ -22,6 +22,7 @@ export const invoiceStatusLabels: Record<InvoiceStatus, string> = {
   PAID: 'Payée',
   PARTIAL: 'Partiellement payée',
   OVERDUE: 'En retard',
+  CANCELLED: 'Annulée',
 };
 
 export const invoiceTypeLabels: Record<InvoiceType, string> = {

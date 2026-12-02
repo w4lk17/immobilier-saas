@@ -1,7 +1,7 @@
 
 import api from '@/lib/api';
-import { ManagerFormData, ManagerUpdateFormData } from '../schemas/managerSchemas';
-import { Manager, ManagerWithUser, ManagerWithRelations } from '@/types';
+import type { CreateManagerFormData, UpdateManagerFormData } from '../schemas/managerSchemas';
+import type { Manager, ManagerWithUser, ManagerWithRelations } from '@/types';
 
 const managersService = {
 	// Basic list (minimal data)
@@ -17,8 +17,9 @@ const managersService = {
 	},
 
 	// Single record (basic)
-	async getById(id: number): Promise<Manager> {
-		const response = await api.get<Manager>(`/managers/${id}`);
+	async getById(id: number): Promise<ManagerWithUser> {
+		// Le détail inclut la relation utilisateur, nécessaire au formulaire de modification.
+		const response = await api.get<ManagerWithUser>(`/managers/${id}`);
 		return response.data;
 	},
 
@@ -29,12 +30,12 @@ const managersService = {
 	},
 
 
-	async create(payload: ManagerFormData): Promise<ManagerWithUser> {
+	async create(payload: CreateManagerFormData): Promise<ManagerWithUser> {
 		const response = await api.post<ManagerWithUser>('/managers', payload);
 		return response.data;
 	},
 
-	async update(id: number, payload: ManagerUpdateFormData): Promise<ManagerWithUser> {
+	async update(id: number, payload: UpdateManagerFormData): Promise<ManagerWithUser> {
 		const response = await api.patch<ManagerWithUser>(`/managers/${id}`, payload);
 		return response.data;
 	},

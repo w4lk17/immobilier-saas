@@ -16,3 +16,6 @@ export type FrontendOwner = Owner & {
 export type FrontendOwnerWithUser = FrontendOwner & {
   user: User;
 };
+
+/** Full user object consumed by the shared user combobox. */
+export type FrontendUserSnippet = User;

@@ -25,7 +25,7 @@ export function useManagersWithUser() {
 
 // Detail queries
 export function useManager(managerId: number | null | undefined) {
-	return useQuery<Manager, Error>({
+	return useQuery<ManagerWithUser, Error>({
 		queryKey: [...MANAGERS_QUERY_KEY, managerId],
 		queryFn: () => {
 			if (!managerId) throw new Error("ID employé invalide");

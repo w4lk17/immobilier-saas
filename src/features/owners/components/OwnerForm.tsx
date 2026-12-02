@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { FrontendOwner, FrontendUserSnippet } from '@/types'; // Importer FrontendOwner pour initialData
+import type { FrontendOwner, FrontendUserSnippet } from '@/features/owners/types';
 
 // ComboBox pour sélectionner l'utilisateur
 import { ComboboxUsers } from '@/components/shared/ComboboxUsers';
@@ -51,9 +51,9 @@ export function OwnerForm({
 		},
 	});
 
-	const form2 = useForm<{test:string}>();
+	const form2 = useForm<{ test: string }>();
 
-	const handleSubmit = async (data:OwnerFormData | OwnerUpdateFormData) => {
+	const handleSubmit = async (data: OwnerFormData | OwnerUpdateFormData) => {
 		await onSubmit(data);
 	};
 

@@ -16,15 +16,15 @@ export default function NewOwnerPage() {
 	const { data: users, isLoading: isLoadingUsers } = useUsers(); // Pour la sélection d'utilisateur
 
 	const handleSubmit = async (data: OwnerFormData | OwnerUpdateFormData) => {
-			if ('userId' in data && typeof data.userId === 'number') {
-				// TypeScript sait maintenant que 'data' est OwnerFormData dans ce bloc
-				await createOwnerMutation.mutateAsync(data);
-				router.push("/owners");
-			} else {
-				console.error("Structure de données inattendue pour la création d'un Propriétaire:", data);
-			}
+		if ('userId' in data && typeof data.userId === 'number') {
+			// TypeScript sait maintenant que 'data' est OwnerFormData dans ce bloc
+			await createOwnerMutation.mutateAsync(data);
+			router.push("/owners");
+		} else {
+			console.error("Structure de données inattendue pour la création d'un Propriétaire:", data);
+		}
 	};
-	
+
 	return (
 		<div className="h-full flex-col gap-8 p-4 md:flex">
 			<div className=" flex items-center justify-between gap-2 sm:flex-row sm:items-center sm:gap-0">
@@ -51,7 +51,7 @@ export default function NewOwnerPage() {
 				onSubmit={handleSubmit}
 				isLoading={createOwnerMutation.isPending}
 				submitButtonText="Créer le Profil Propriétaire"
-				usersForSelection={users?.data?.filter(u => u.role !== 'USER') || []} // Exemple de filtre pour ComboBox
+				usersForSelection={users?.filter((user) => user.role !== 'USER') || []} // Filtrer les comptes utilisateurs sélectionnables
 			/>
 		</div>
 

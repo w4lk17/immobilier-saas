@@ -11,7 +11,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { formatDateTime } from '@/lib/dateUtils';
 import { formatCurrency } from '@/lib/utils';
 import { PaymentProvider, PaymentTransactionStatus } from '@/types/enums';
-import { invoiceStatusLabels, paymentMethodLabels, paymentProviderLabels, paymentStatusLabels } from '@/features/billing/lib/billingLabels';
+import { invoiceStatusLabels, paymentMethodLabels, paymentStatusLabels } from '@/features/billing/lib/billingLabels';
 import { getRentPeriodInfo } from '@/features/billing/lib/rentPeriod';
 import { usePaymentTransaction, useVerifyPaymentTransaction } from '@/features/billing/hooks/useBilling.hooks';
 import { useParams } from 'next/navigation';
@@ -122,7 +122,7 @@ export default function BillingTransactionDetailPage() {
 
       <PageHeader
         title="Détail de la transaction"
-        description={<><span className="break-all">{transaction.reference}</span> · transaction #{transaction.id}</>}
+        description={<span className="break-all">Référence : {transaction.reference}</span>}
       />
 
       <div className="grid min-w-0 gap-6 xl:grid-cols-[minmax(0,1.3fr)_minmax(0,0.7fr)]">
@@ -140,17 +140,11 @@ export default function BillingTransactionDetailPage() {
           </CardHeader>
           <CardContent className="min-w-0 space-y-6">
             <div className="grid gap-4 sm:grid-cols-2">
-              <Info label="Facture" value={transaction.invoice.invoiceNumber} />
-              {transaction.invoice.receiptNumber && (
+              {transaction.invoice.type === 'RENT' && transaction.invoice.receiptNumber && (
                 <Info label="Référence quittance" value={transaction.invoice.receiptNumber} />
               )}
-              <Info label="Montant facture" value={formatCurrency(Number(transaction.invoice.amountDue))} />
               <Info label="Moyen de paiement" value={paymentMethodLabels[transaction.method] ?? transaction.method} />
-              <Info label="Provider" value={paymentProviderLabels[transaction.provider] ?? transaction.provider} />
               <Info label="Initiée le" value={formatDateTime(transaction.initiatedAt)} />
-              <Info label="Mise à jour" value={formatDateTime(transaction.updatedAt)} />
-              <Info label="Référence provider" value={transaction.providerRef || '—'} />
-              <Info label="Code d’échec" value={transaction.failureCode || '—'} />
             </div>
 
             {transaction.failureMessage && (
@@ -209,7 +203,7 @@ export default function BillingTransactionDetailPage() {
         <Card className="min-w-0">
           <CardHeader>
             <CardTitle>Facture associée</CardTitle>
-            <CardDescription>Relation entre la facture et cette transaction.</CardDescription>
+            <CardDescription>{transaction.invoice.invoiceNumber}</CardDescription>
           </CardHeader>
           <CardContent className="min-w-0 space-y-4">
             {transaction.invoice.type === 'RENT' && (
@@ -223,17 +217,21 @@ export default function BillingTransactionDetailPage() {
                 )}
               </div>
             )}
-            <Info label="Numéro" value={transaction.invoice.invoiceNumber} />
-            <Info label="Statut facture" value={invoiceStatusLabels[transaction.invoice.status] ?? transaction.invoice.status} />
-            <Info label="Montant dû" value={formatCurrency(Number(transaction.invoice.amountDue))} />
-            <Info label="Déjà payé" value={formatCurrency(Number(transaction.invoice.paidAmount))} />
+            <Info label="Statut de la facture" value={invoiceStatusLabels[transaction.invoice.status] ?? transaction.invoice.status} />
+            <Info
+              label={transaction.invoice.type === 'SUBSCRIPTION' ? 'Montant de l’abonnement' : 'Montant total de la facture'}
+              value={formatCurrency(Number(transaction.invoice.amountDue))}
+            />
+            {transaction.invoice.type !== 'SUBSCRIPTION' && (
+              <Info label="Montant déjà réglé" value={formatCurrency(Number(transaction.invoice.paidAmount))} />
+            )}
             <Info label="Date d’échéance" value={formatDateTime(transaction.invoice.dueDate)} />
             <Button asChild variant="outline" className="w-full">
               <Link href={`/settings/billing/invoices/${transaction.invoiceId}`}>
                 Voir la facture
               </Link>
             </Button>
-            {transaction.destinationAccount && (
+            {transaction.invoice.type !== 'SUBSCRIPTION' && transaction.destinationAccount && (
               <div className="rounded-lg border p-4">
                 <div className="text-xs uppercase tracking-wide text-muted-foreground">Compte de destination</div>
                 <div className="mt-1 font-medium">{transaction.destinationAccount.accountName || transaction.destinationAccount.bankName || transaction.destinationAccount.type}</div>

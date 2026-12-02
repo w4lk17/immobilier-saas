@@ -1,52 +1,15 @@
 "use client";
+import { Construction } from "lucide-react";
+import { Card, CardContent } from "@/components/ui/card";
+import { PageHeader } from "@/features/s-admin/components/s-admin-primitives";
 
-import { RefreshCw, Server } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  HealthCard,
-  PageTitle,
-  serviceHealth,
-} from "@/features/s-admin/components/super-admin-ui";
-
-export default function Page() {
-  return (
-    <div>
-      <PageTitle
-        title="Santé de la plateforme"
-        description="Surveillez les services critiques et les incidents."
-        action={
-          <Button variant="outline">
-            <RefreshCw className="mr-2 size-4" />
-            Actualiser
-          </Button>
-        }
-      />
-      <div className="space-y-6 p-6">
-        <Card>
-          <CardHeader>
-            <CardTitle>
-              <Server className="mr-2 inline size-5 text-emerald-600" />
-              Tous les systèmes sont opérationnels
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="grid gap-3 md:grid-cols-2">
-            {serviceHealth.map((s) => (
-              <HealthCard key={s.name} {...s} />
-            ))}
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader>
-            <CardTitle>Incidents et alertes</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-muted-foreground text-sm">
-              Aucun incident non traité.
-            </p>
-          </CardContent>
-        </Card>
-      </div>
-    </div>
-  );
+export default function ComingSoonPage() {
+  return <div className="min-w-0">
+    <PageHeader title="Section en préparation" description="Cette section sera activée après la mise en place de ses services backend dédiés." />
+    <div className="p-4 sm:p-6"><Card className="shadow-none"><CardContent className="flex min-h-64 flex-col items-center justify-center p-8 text-center">
+      <span className="rounded-2xl bg-muted p-4"><Construction className="size-8 text-muted-foreground" /></span>
+      <h2 className="mt-4 text-lg font-semibold">Fonctionnalité en cours de conception</h2>
+      <p className="mt-2 max-w-md text-sm text-muted-foreground">Aucune donnée ni action fictive n’est affichée. Cette rubrique sera livrée avec ses API, ses règles d’accès et ses tests.</p>
+    </CardContent></Card></div>
+  </div>;
 }

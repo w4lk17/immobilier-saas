@@ -1,6 +1,8 @@
 import api from '@/lib/api';
 import {
   BillingPlan,
+  BillingInvoice,
+  BillingInvoiceListResponse,
   BillingSubscription,
   CreateSubscriptionPaymentPayload,
   SubscriptionPaymentResponse,
@@ -23,6 +25,21 @@ const billingService = {
     return response.data;
   },
 
+  async getSubscriptionInvoices(params: { page?: number; pageSize?: number } = {}): Promise<BillingInvoiceListResponse> {
+    const response = await api.get<BillingInvoiceListResponse>('/billing/subscription/invoices', {
+      params: {
+        page: params.page ?? 1,
+        pageSize: params.pageSize ?? 10,
+      },
+    });
+    return response.data;
+  },
+
+  async getSubscriptionInvoice(invoiceId: number): Promise<BillingInvoice> {
+    const response = await api.get<BillingInvoice>(`/billing/subscription/invoices/${invoiceId}`);
+    return response.data;
+  },
+
   async getSubscriptionStatusSummary(): Promise<SubscriptionStatusSummary | null> {
     const response = await api.get<SubscriptionStatusSummary | null>('/billing/subscription/status');
     return response.data;
@@ -34,6 +51,18 @@ const billingService = {
   ): Promise<SubscriptionPaymentResponse> {
     const response = await api.post<SubscriptionPaymentResponse>(
       '/billing/subscription/checkout',
+      payload,
+      idempotencyKey ? { headers: { 'Idempotency-Key': idempotencyKey } } : undefined,
+    );
+    return response.data;
+  },
+
+  async replacePastDueRenewal(
+    payload: CreateSubscriptionPaymentPayload,
+    idempotencyKey?: string,
+  ): Promise<SubscriptionPaymentResponse> {
+    const response = await api.post<SubscriptionPaymentResponse>(
+      '/billing/subscription/replace-renewal',
       payload,
       idempotencyKey ? { headers: { 'Idempotency-Key': idempotencyKey } } : undefined,
     );

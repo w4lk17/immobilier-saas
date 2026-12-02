@@ -1,57 +1,15 @@
 "use client";
+import { Construction } from "lucide-react";
+import { Card, CardContent } from "@/components/ui/card";
+import { PageHeader } from "@/features/s-admin/components/s-admin-primitives";
 
-import { Activity, Download } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { PageTitle } from "@/features/s-admin/components/super-admin-ui";
-
-const events = [
-  ["Création de bien", "Hofeti Immobilier", "Awa Diop", "Il y a 3 min"],
-  ["Document exporté", "Agence Horizon", "Marc Martin", "Il y a 18 min"],
-  ["Contrat signé", "Cabinet Teranga", "Fatou Sow", "Il y a 1 h"],
-  ["Utilisateur ajouté", "Immo Plus", "Jean Kouassi", "Il y a 2 h"],
-];
-
-export default function Page() {
-  return (
-    <div>
-      <PageTitle
-        title="Activité plateforme"
-        description="Suivez l’activité métier de tous les tenants."
-        action={
-          <Button variant="outline">
-            <Download className="mr-2 size-4" />
-            Exporter CSV
-          </Button>
-        }
-      />
-      <div className="p-6">
-        <Card>
-          <CardHeader>
-            <CardTitle>
-              <Activity className="mr-2 inline size-5" />
-              Événements récents
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            {events.map(([action, org, user, time]) => (
-              <div
-                key={`${action}-${user}-${time}`}
-                className="flex items-center gap-4 border-b p-4 last:border-0"
-              >
-                <Activity className="text-primary size-4" />
-                <div className="flex-1">
-                  <b>{action}</b>
-                  <p className="text-muted-foreground text-xs">
-                    {user} · {org}
-                  </p>
-                </div>
-                <span className="text-muted-foreground text-xs">{time}</span>
-              </div>
-            ))}
-          </CardContent>
-        </Card>
-      </div>
-    </div>
-  );
+export default function ComingSoonPage() {
+  return <div className="min-w-0">
+    <PageHeader title="Section en préparation" description="Cette section sera activée après la mise en place de ses services backend dédiés." />
+    <div className="p-4 sm:p-6"><Card className="shadow-none"><CardContent className="flex min-h-64 flex-col items-center justify-center p-8 text-center">
+      <span className="rounded-2xl bg-muted p-4"><Construction className="size-8 text-muted-foreground" /></span>
+      <h2 className="mt-4 text-lg font-semibold">Fonctionnalité en cours de conception</h2>
+      <p className="mt-2 max-w-md text-sm text-muted-foreground">Aucune donnée ni action fictive n’est affichée. Cette rubrique sera livrée avec ses API, ses règles d’accès et ses tests.</p>
+    </CardContent></Card></div>
+  </div>;
 }

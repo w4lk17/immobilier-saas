@@ -37,6 +37,7 @@ export function BillingPlanCard({
   subscriptionStatus,
   cancelAtPeriodEnd,
   scheduledPlanPriceId,
+  allowPendingRenewalChange,
   onSelect,
   onDowngrade,
   isBusy,
@@ -50,6 +51,7 @@ export function BillingPlanCard({
   subscriptionStatus?: string;
   cancelAtPeriodEnd?: boolean;
   scheduledPlanPriceId?: number | null;
+  allowPendingRenewalChange?: boolean;
   onSelect?: (plan: BillingPlan, priceId: number) => void;
   onDowngrade?: (plan: BillingPlan, price: BillingPlanPrice) => void;
   isBusy?: boolean;
@@ -96,6 +98,14 @@ export function BillingPlanCard({
     // Un abonnement TRIAL doit pouvoir choisir son premier plan payant.
     // Cela inclut le plan d'essai actuel et une autre périodicité.
     actionLabel = isCurrent ? 'Souscrire à ce plan' : `Choisir ${plan.name}`;
+    actionVariant = 'default';
+    action = () => price && onSelect?.(plan, price.id);
+  } else if (allowPendingRenewalChange) {
+    // En régularisation, le propriétaire peut choisir n'importe quelle formule.
+    // Le backend réutilise l'invoice si le prix est identique, sinon il la remplace.
+    actionLabel = isCurrent && !isSamePlanDifferentInterval
+      ? 'Choisir cette formule'
+      : `Choisir ${plan.name}`;
     actionVariant = 'default';
     action = () => price && onSelect?.(plan, price.id);
   } else if (isCurrent && !isSamePlanDifferentInterval) {

@@ -1,12 +1,12 @@
 import { PaymentMethodType, PaymentTransactionStatus } from '@/types/enums';
-import { BillingPaymentTransaction } from '../types/billing';
+import { BillingPaymentTransactionRow } from '../types/billing';
 import type {
   TransactionMethodFilter,
   TransactionStatusFilter,
 } from '../components/BillingTransactionFilters';
 
 export function filterBillingTransactions(
-  transactions: BillingPaymentTransaction[],
+  transactions: BillingPaymentTransactionRow[],
   filters: {
     search: string;
     status: TransactionStatusFilter;
@@ -19,6 +19,7 @@ export function filterBillingTransactions(
     const matchesSearch =
       !search ||
       transaction.reference.toLowerCase().includes(search) ||
+      transaction.invoiceNumber.toLowerCase().includes(search) ||
       String(transaction.id).includes(search) ||
       String(transaction.invoiceId).includes(search);
 

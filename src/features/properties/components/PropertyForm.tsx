@@ -75,7 +75,7 @@ export function PropertyForm({
 			type: initialData.type || PropertyType.HOUSE,
 			status: initialData.status || PropertyStatus.AVAILABLE,
 			description: initialData.description || '',
-			propertyValue: initialData.propertyValue || undefined,
+			propertyValue: initialData.propertyValue == null ? undefined : Number(initialData.propertyValue),
 			rentalUnits: initialData.rentalUnits || undefined,
 
 			// Mock UI fields for edit mode pre-filling
@@ -83,7 +83,7 @@ export function PropertyForm({
 			nLot: initialData.nLot || undefined,
 			lot: initialData.lot || undefined,
 			landTitle: initialData.landTitle || undefined,
-			surface: initialData.surface || undefined,
+			surface: initialData.surface == null ? undefined : Number(initialData.surface),
 			name: initialData.name || '',
 			city: initialData.city || '',
 			neighborhood: initialData.neighborhood || '',
@@ -96,7 +96,7 @@ export function PropertyForm({
 			status: PropertyStatus.AVAILABLE,
 			description: '',
 			propertyValue: undefined,
-			rentalUnits: 1, 
+			rentalUnits: 1,
 
 			// isForSale: false, //
 			nLot: undefined,
@@ -106,7 +106,7 @@ export function PropertyForm({
 			name: '',
 			city: '',
 			neighborhood: '',
-			
+
 		},
 	});
 
@@ -178,7 +178,7 @@ export function PropertyForm({
 										name="name"
 										render={({ field }) => (
 											<FormItem>
-												<FormLabel>Référence de la propriété</FormLabel>							
+												<FormLabel>Référence de la propriété</FormLabel>
 												<FormControl>
 													<Input placeholder="Ex: Résidence Al Qods" {...field} disabled={isLoading} />
 												</FormControl>
@@ -193,7 +193,7 @@ export function PropertyForm({
 										name="type"
 										render={({ field }) => (
 											<FormItem>
-												<FormLabel>Type de propriété <span className="text-destructive">*</span></FormLabel>							
+												<FormLabel>Type de propriété <span className="text-destructive">*</span></FormLabel>
 												<Select
 													disabled={isLoading}
 													onValueChange={field.onChange}
@@ -277,7 +277,7 @@ export function PropertyForm({
 										// />
 									*/}
 
-								
+
 									<div className="md:col-span-2">
 										<FormField
 											control={form.control}
@@ -346,7 +346,7 @@ export function PropertyForm({
 											name="address"
 											render={({ field }) => (
 												<FormItem>
-													<FormLabel>Adresse complète <span className="text-destructive">*</span></FormLabel>								
+													<FormLabel>Adresse complète <span className="text-destructive">*</span></FormLabel>
 													<FormControl>
 														<Input placeholder="Ex: 45, Rue de la liberté" {...field} disabled={isLoading} />
 													</FormControl>

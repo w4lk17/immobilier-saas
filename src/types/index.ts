@@ -223,7 +223,7 @@ export interface Rental {
 	status: RentalStatus;
 	roomCount: number;
 	surface: MoneyValue;
-	isFurnished: boolean;
+	isFurnished?: boolean;
 	rentalValue: MoneyValue;
 	charges: MoneyValue;
 	createdAt: DateValue;

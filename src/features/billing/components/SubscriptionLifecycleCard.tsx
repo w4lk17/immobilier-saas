@@ -88,7 +88,7 @@ export function SubscriptionLifecycleCard({
   const price = Number(subscription.planPrice.amount);
   const trialDays = daysUntil(subscription.trialEndsAt);
   const unpaidInvoices = [...(subscription.invoices ?? [])]
-    .filter((invoice) => invoice.status !== 'PAID')
+    .filter((invoice) => invoice.status !== 'PAID' && invoice.status !== 'CANCELLED')
     .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
   const currentInvoice = unpaidInvoices[0] ?? null;
   const pendingTransaction = [...(currentInvoice?.transactions ?? [])]

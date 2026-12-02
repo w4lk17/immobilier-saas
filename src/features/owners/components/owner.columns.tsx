@@ -6,7 +6,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { MoreVertical, Edit3, Trash2, Eye, Receipt, LucideReceiptText } from "lucide-react";
 
-import { FrontendOwner, FrontendUserSnippet } from "@/types";
+import type { FrontendOwner, FrontendUserSnippet } from "@/features/owners/types";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
 	DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,

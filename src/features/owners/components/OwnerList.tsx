@@ -3,7 +3,7 @@
 
 import { Home, PlusCircle } from "lucide-react";
 import { useState } from 'react';
-import { FrontendOwner } from "@/types";
+import type { FrontendOwner } from "@/features/owners/types";
 import { DataTable } from '@/components/shared/DataTable/DataTable';
 import { DataTableEmptyState } from '@/components/shared/DataTable/DataTableEmptyState';
 import { ownerColumns } from './owner.columns';

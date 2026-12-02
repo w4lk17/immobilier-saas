@@ -22,7 +22,6 @@ import {
   invoiceStatusLabels,
   invoiceTypeLabels,
   paymentMethodLabels,
-  paymentProviderLabels,
   paymentStatusLabels,
 } from '../lib/billingLabels';
 import {
@@ -39,6 +38,7 @@ const invoiceStatusVariant = {
   PAID: 'success',
   PARTIAL: 'outline',
   OVERDUE: 'destructive',
+  CANCELLED: 'secondary',
 } as const;
 
 function transactionStatusIcon(status: BillingPaymentTransaction['status']) {
@@ -65,46 +65,53 @@ export function BillingInvoiceDetail({ invoice }: { invoice: BillingInvoice }) {
   const dueAmount = amount(invoice.amountDue);
   const paidAmount = amount(invoice.paidAmount);
   const remainingAmount = Math.max(0, dueAmount - paidAmount);
+  const isSubscriptionInvoice = invoice.type === 'SUBSCRIPTION';
   const transactions = invoice.transactions ?? [];
 
   return (
     <div className="space-y-6">
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className={`grid gap-4 ${isSubscriptionInvoice ? 'md:max-w-sm md:grid-cols-1' : 'md:grid-cols-3'}`}>
         <Card>
           <CardContent className="flex items-center gap-3 p-5">
             <div className="flex size-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
               <ReceiptText className="size-5" />
             </div>
             <div className="min-w-0">
-              <div className="text-xs uppercase tracking-wide text-muted-foreground">Total</div>
+              <div className="text-xs uppercase tracking-wide text-muted-foreground">
+                {isSubscriptionInvoice ? 'Montant de l’abonnement' : 'Total'}
+              </div>
               <div className="truncate text-lg font-semibold">{formatCurrency(dueAmount)}</div>
             </div>
           </CardContent>
         </Card>
 
-        <Card>
-          <CardContent className="flex items-center gap-3 p-5">
-            <div className="flex size-10 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
-              <WalletCards className="size-5" />
-            </div>
-            <div className="min-w-0">
-              <div className="text-xs uppercase tracking-wide text-muted-foreground">Déjà payé</div>
-              <div className="truncate text-lg font-semibold">{formatCurrency(paidAmount)}</div>
-            </div>
-          </CardContent>
-        </Card>
+        {!isSubscriptionInvoice && (
+          <>
+            <Card>
+              <CardContent className="flex items-center gap-3 p-5">
+                <div className="flex size-10 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+                  <WalletCards className="size-5" />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-xs uppercase tracking-wide text-muted-foreground">Déjà réglé</div>
+                  <div className="truncate text-lg font-semibold">{formatCurrency(paidAmount)}</div>
+                </div>
+              </CardContent>
+            </Card>
 
-        <Card>
-          <CardContent className="flex items-center gap-3 p-5">
-            <div className="flex size-10 items-center justify-center rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400">
-              <CreditCard className="size-5" />
-            </div>
-            <div className="min-w-0">
-              <div className="text-xs uppercase tracking-wide text-muted-foreground">Reste à payer</div>
-              <div className="truncate text-lg font-semibold">{formatCurrency(remainingAmount)}</div>
-            </div>
-          </CardContent>
-        </Card>
+            <Card>
+              <CardContent className="flex items-center gap-3 p-5">
+                <div className="flex size-10 items-center justify-center rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400">
+                  <CreditCard className="size-5" />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-xs uppercase tracking-wide text-muted-foreground">Reste à payer</div>
+                  <div className="truncate text-lg font-semibold">{formatCurrency(remainingAmount)}</div>
+                </div>
+              </CardContent>
+            </Card>
+          </>
+        )}
       </div>
 
       <Card>
@@ -182,19 +189,18 @@ export function BillingInvoiceDetail({ invoice }: { invoice: BillingInvoice }) {
                     <div className="flex flex-wrap items-center gap-2">
                       <div className="flex items-center gap-2 font-medium">
                         {transactionStatusIcon(transaction.status)}
-                        Transaction #{transaction.id}
+                        {transaction.reference}
                       </div>
                       <Badge variant="outline">
                         {paymentStatusLabels[transaction.status] ?? transaction.status}
                       </Badge>
                     </div>
-                    <div className="grid gap-2 text-sm text-muted-foreground sm:grid-cols-3">
+                    <div className="grid gap-2 text-sm text-muted-foreground sm:grid-cols-2">
                       <span>{formatCurrency(amount(transaction.amount))}</span>
                       <span>{paymentMethodLabels[transaction.method] ?? transaction.method}</span>
-                      <span>{paymentProviderLabels[transaction.provider] ?? transaction.provider}</span>
                     </div>
                     <div className="break-all text-xs text-muted-foreground">
-                      {transaction.reference} · {formatTransactionDate(transaction.initiatedAt)}
+                      {formatTransactionDate(transaction.initiatedAt)}
                     </div>
                   </div>
 

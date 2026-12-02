@@ -56,6 +56,10 @@ export interface BillingPaymentTransaction {
   destinationAccountId?: number | null;
 }
 
+/** Transaction row enriched with the customer-facing invoice number. */
+export type BillingPaymentTransactionRow = BillingPaymentTransaction & {
+  invoiceNumber: string;
+};
 
 export interface RentPaymentTransactionListResponse {
   items: Array<BillingPaymentTransaction & {
@@ -103,6 +107,10 @@ export interface BillingInvoiceLineSummary {
   description?: string;
   periodStart?: string | null;
   periodEnd?: string | null;
+  planPrice?: {
+    id: number;
+    plan?: { id: number; name: string; slug?: string } | null;
+  } | null;
 }
 
 export interface BillingInvoice {
@@ -118,11 +126,35 @@ export interface BillingInvoice {
   status: InvoiceStatus;
   dueDate: string;
   paidDate: string | null;
+  replacedByInvoiceId?: number | null;
+  cancellationReason?: string | null;
+  replacedBy?: { id: number; invoiceNumber: string } | null;
   organizationId: number;
   createdAt: string;
   updatedAt: string;
   lines?: BillingInvoiceLineSummary[];
   transactions?: BillingPaymentTransaction[];
+  subscription?: {
+    id: number;
+    status: SubscriptionStatus;
+    currentPeriodStart: string;
+    currentPeriodEnd: string;
+    planPrice?: {
+      id: number;
+      amount: number | string;
+      currency: string;
+      interval: BillingInterval;
+      plan?: { id: number; name: string; slug: string } | null;
+    } | null;
+  } | null;
+}
+
+export interface BillingInvoiceListResponse {
+  items: BillingInvoice[];
+  total: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
 }
 
 export interface BillingSubscriptionEvent {
@@ -185,6 +217,7 @@ export interface SubscriptionPaymentResponse {
   subscriptionId: number;
   invoice: BillingInvoice;
   payment: BillingPaymentTransaction;
+  replacedInvoiceId?: number | null;
 }
 
 /** The invoice-payment endpoint returns the PaymentTransaction directly. */

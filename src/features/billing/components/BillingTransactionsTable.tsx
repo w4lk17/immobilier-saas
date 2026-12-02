@@ -16,10 +16,9 @@ import { formatCurrency } from '@/lib/utils';
 import { PaymentTransactionStatus } from '@/types/enums';
 import {
   paymentMethodLabels,
-  paymentProviderLabels,
   paymentStatusLabels,
 } from '../lib/billingLabels';
-import { BillingPaymentTransaction } from '../types/billing';
+import { BillingPaymentTransactionRow } from '../types/billing';
 
 const variantByStatus: Record<PaymentTransactionStatus, 'outline' | 'success' | 'warning' | 'destructive'> = {
   PENDING: 'warning',
@@ -39,7 +38,7 @@ function toAmount(value: number | string) {
 export function BillingTransactionsTable({
   transactions,
 }: {
-  transactions: BillingPaymentTransaction[];
+  transactions: BillingPaymentTransactionRow[];
 }) {
   if (!transactions.length) {
     return (
@@ -60,8 +59,7 @@ export function BillingTransactionsTable({
           <TableRow>
             <TableHead>Référence</TableHead>
             <TableHead>Facture</TableHead>
-            <TableHead>Moyen</TableHead>
-            <TableHead>Provider</TableHead>
+            <TableHead>Moyen de paiement</TableHead>
             <TableHead>Montant</TableHead>
             <TableHead>Date</TableHead>
             <TableHead>Statut</TableHead>
@@ -74,9 +72,15 @@ export function BillingTransactionsTable({
               <TableCell className="font-medium">
                 <div className="max-w-[220px] truncate">{transaction.reference}</div>
               </TableCell>
-              <TableCell className="text-muted-foreground">#{transaction.invoiceId}</TableCell>
+              <TableCell className="font-medium">
+                <Link
+                  href={`/settings/billing/invoices/${transaction.invoiceId}`}
+                  className="underline-offset-4 hover:underline"
+                >
+                  {transaction.invoiceNumber}
+                </Link>
+              </TableCell>
               <TableCell>{paymentMethodLabels[transaction.method] ?? transaction.method}</TableCell>
-              <TableCell>{paymentProviderLabels[transaction.provider] ?? transaction.provider}</TableCell>
               <TableCell className="font-medium">
                 {formatCurrency(toAmount(transaction.amount))}
               </TableCell>

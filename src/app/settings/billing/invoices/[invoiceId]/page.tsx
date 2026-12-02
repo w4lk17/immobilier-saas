@@ -3,16 +3,16 @@
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import type { ReactNode } from 'react';
-import { ArrowLeft, CalendarClock, CheckCircle2, Clock3, Download, ExternalLink, FileText, Loader2, ReceiptText, WalletCards } from 'lucide-react';
+import { ArrowLeft, CalendarClock, Clock3, Download, ExternalLink, FileText, Loader2, ReceiptText, WalletCards } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { formatCurrency } from '@/lib/utils';
 import { formatDate, formatDateTime } from '@/lib/dateUtils';
 import { InvoiceStatus, PaymentTransactionStatus } from '@/types/enums';
-import { useCurrentSubscription } from '@/features/billing/hooks/useBilling.hooks';
+import { useSubscriptionInvoice } from '@/features/billing/hooks/useBilling.hooks';
 import { BillingInvoicePaymentDialog } from '@/features/billing/components/BillingInvoicePaymentDialog';
-import { BillingInvoice, BillingPaymentTransaction } from '@/features/billing/types/billing';
+import { BillingPaymentTransaction } from '@/features/billing/types/billing';
 import {
   invoiceStatusLabels,
   invoiceTypeLabels,
@@ -20,13 +20,14 @@ import {
   paymentProviderLabels,
   paymentStatusLabels,
 } from '@/features/billing/lib/billingLabels';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 
 const invoiceStatusVariant = {
   PENDING: 'warning',
   PAID: 'success',
   PARTIAL: 'outline',
   OVERDUE: 'destructive',
+  CANCELLED: 'secondary',
 } as const;
 
 const paymentStatusVariant = {
@@ -50,17 +51,14 @@ export default function BillingInvoiceDetailPage() {
   const [paymentOpen, setPaymentOpen] = useState(false);
   const parsedId = Number(params?.invoiceId);
 
-  const subscriptionQuery = useCurrentSubscription();
-  const invoice = useMemo<BillingInvoice | null>(() => {
-    if (!Number.isInteger(parsedId) || parsedId <= 0) return null;
-    return subscriptionQuery.data?.invoices?.find((item) => item.id === parsedId) ?? null;
-  }, [parsedId, subscriptionQuery.data]);
+  const invoiceQuery = useSubscriptionInvoice(parsedId, Number.isInteger(parsedId) && parsedId > 0);
+  const invoice = invoiceQuery.data ?? null;
 
   if (!Number.isInteger(parsedId) || parsedId <= 0) {
     return <InvoiceErrorCard message="La référence de facture est invalide." />;
   }
 
-  if (subscriptionQuery.isLoading) {
+  if (invoiceQuery.isLoading) {
     return (
       <main className="flex min-h-[420px] items-center justify-center p-6">
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
@@ -71,8 +69,8 @@ export default function BillingInvoiceDetailPage() {
     );
   }
 
-  if (subscriptionQuery.isError) {
-    return <InvoiceErrorCard message={subscriptionQuery.error.message} />;
+  if (invoiceQuery.isError) {
+    return <InvoiceErrorCard message={invoiceQuery.error.message} />;
   }
 
   if (!invoice || invoice.type !== 'SUBSCRIPTION') {
@@ -80,9 +78,9 @@ export default function BillingInvoiceDetailPage() {
   }
 
   const due = amount(invoice.amountDue);
-  const paid = amount(invoice.paidAmount);
-  const remaining = Math.max(due - paid, 0);
-  const canPay = remaining > 0 && [InvoiceStatus.PENDING, InvoiceStatus.PARTIAL, InvoiceStatus.OVERDUE].includes(invoice.status);
+  const canPay = [InvoiceStatus.PENDING, InvoiceStatus.PARTIAL, InvoiceStatus.OVERDUE].includes(invoice.status);
+  const invoiceLine = invoice.lines?.find((line) => line.planPrice || line.periodStart || line.periodEnd);
+  const historicalPlanName = invoiceLine?.planPrice?.plan?.name ?? 'Abonnement Hofeti';
 
   const printInvoice = () => {
     if (typeof window !== 'undefined') window.print();
@@ -106,7 +104,7 @@ export default function BillingInvoiceDetailPage() {
             {canPay && (
               <Button onClick={() => setPaymentOpen(true)}>
                 <WalletCards className="size-4" />
-                Payer le solde
+                Payer la facture
               </Button>
             )}
           </div>
@@ -132,11 +130,24 @@ export default function BillingInvoiceDetailPage() {
           </CardHeader>
 
           <CardContent className="space-y-6 pt-6">
-            <div className="grid gap-4 md:grid-cols-3">
-              <SummaryTile label="Montant facturé" value={formatCurrency(due)} icon={<FileText className="size-4" />} />
-              <SummaryTile label="Déjà payé" value={formatCurrency(paid)} icon={<CheckCircle2 className="size-4" />} />
-              <SummaryTile label="Solde restant" value={formatCurrency(remaining)} icon={<WalletCards className="size-4" />} emphasis />
+            <div className="grid gap-4 md:grid-cols-2">
+              <SummaryTile label="Montant de la facture" value={formatCurrency(due)} icon={<FileText className="size-4" />} emphasis />
+              <SummaryTile label="Formule facturée" value={historicalPlanName} icon={<CalendarClock className="size-4" />} />
             </div>
+
+            {invoice.status === InvoiceStatus.CANCELLED && (
+              <div className="rounded-xl border border-muted bg-muted/30 p-4 text-sm">
+                <p className="font-semibold">Cette facture a été annulée et remplacée.</p>
+                {invoice.replacedBy ? (
+                  <p className="mt-1 text-muted-foreground">
+                    Facture de remplacement :{' '}
+                    <Link className="font-medium text-primary underline underline-offset-2" href={`/settings/billing/invoices/${invoice.replacedBy.id}`}>
+                      {invoice.replacedBy.invoiceNumber}
+                    </Link>
+                  </p>
+                ) : null}
+              </div>
+            )}
 
             <div className="grid gap-4 md:grid-cols-2">
               <Card className="shadow-none">
@@ -160,13 +171,13 @@ export default function BillingInvoiceDetailPage() {
                     <CalendarClock className="mt-0.5 size-5 text-muted-foreground" />
                     <div className="min-w-0">
                       <div className="font-medium">
-                        {subscriptionQuery.data?.planPrice?.plan?.name ?? 'Abonnement Hofeti'}
+                        {historicalPlanName}
                       </div>
                       <div className="mt-1 text-muted-foreground">
-                        Période actuelle : {formatDate(subscriptionQuery.data?.currentPeriodStart, 'dd/MM/yyyy')} → {formatDate(subscriptionQuery.data?.currentPeriodEnd, 'dd/MM/yyyy')}
+                        Période facturée : {formatDate(invoiceLine?.periodStart, 'dd/MM/yyyy')} → {formatDate(invoiceLine?.periodEnd, 'dd/MM/yyyy')}
                       </div>
                       <div className="mt-1 text-xs text-muted-foreground">
-                        La période affichée correspond à l’abonnement actuellement rattaché à votre organisation.
+                        Les informations correspondent à cette facture et à la période qu’elle couvre.
                       </div>
                     </div>
                   </div>
@@ -199,8 +210,8 @@ export default function BillingInvoiceDetailPage() {
               <div className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200">
                 <Clock3 className="mt-0.5 size-5 shrink-0" />
                 <div>
-                  <div className="font-semibold">Cette facture présente encore un solde</div>
-                  <div className="mt-1">Vous pouvez lancer une nouvelle tentative de paiement du montant restant.</div>
+                  <div className="font-semibold">Cette facture est en attente de règlement</div>
+                  <div className="mt-1">Vous pouvez lancer une tentative de paiement pour le montant intégral de la facture.</div>
                 </div>
               </div>
             )}

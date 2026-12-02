@@ -1,6 +1,6 @@
 "use client";
 
-import { useForm } from "react-hook-form";
+import { useForm, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2 } from "lucide-react";
 
@@ -46,19 +46,19 @@ export function RentalForm({
 	const isEditMode = !!initialData;
 
 	const form = useForm<RentalFormData>({
-		resolver: zodResolver(rentalCreateSchema),
+		resolver: zodResolver(rentalCreateSchema) as Resolver<RentalFormData>,
 		defaultValues: isEditMode && initialData ? {
 			propertyId: initialData.propertyId,
 			name: initialData.name || "",
 			type: initialData.type || RentalType.STUDIO,
 			status: initialData.status || RentalStatus.AVAILABLE,
 			roomCount: initialData.roomCount || 1,
-			surface: (initialData as any).surface || undefined,
-			isFurnished: (initialData as any).isFurnished || false,
-			rentalValue: initialData.rentalValue || undefined,
-			charges: initialData.charges || 0,
+			surface: initialData.surface == null ? undefined : Number(initialData.surface),
+			isFurnished: initialData.isFurnished ?? false,
+			rentalValue: initialData.rentalValue == null ? undefined : Number(initialData.rentalValue),
+			charges: Number(initialData.charges ?? 0),
 		} : {
-			propertyId: propertyId || (propertiesForSelection?.length === 1 ? propertiesForSelection[0].id : undefined) as any,
+			propertyId: propertyId ?? (propertiesForSelection?.length === 1 ? propertiesForSelection[0].id : undefined),
 			name: "",
 			type: RentalType.STUDIO,
 			status: RentalStatus.AVAILABLE,

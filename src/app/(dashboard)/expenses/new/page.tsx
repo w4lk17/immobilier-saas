@@ -36,7 +36,7 @@ export default function NewExpensePage() {
 				<div className="flex items-center gap-2 sm:justify-end">
 					<Button variant="secondary" size="sm" asChild>
 						<Link href="/expenses">
-							<ArrowLeftCircle/>
+							<ArrowLeftCircle />
 							liste des depenses
 						</Link>
 					</Button>
@@ -53,7 +53,7 @@ export default function NewExpensePage() {
 				onSubmit={handleSubmit}
 				isLoading={createExpenseMutation.isPending}
 				submitButtonText="Créer une dépense"
-				usersForSelection={users?.data?.filter(u => u.role !== 'USER') || []} // Exemple de filtre pour ComboBox
+				usersForSelection={users?.filter((user) => user.role !== 'USER') || []} // Filtrer les comptes utilisateurs sélectionnables
 				propertiesForSelection={properties || []}
 			/>
 		</div>

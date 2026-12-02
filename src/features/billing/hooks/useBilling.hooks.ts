@@ -5,6 +5,8 @@ import {
   CreateSubscriptionPaymentPayload,
   BillingPlan,
   BillingSubscription,
+  BillingInvoice,
+  BillingInvoiceListResponse,
   SubscriptionPaymentResponse,
   BillingPaymentTransaction,
   BillingPaymentTransactionDetail,
@@ -34,6 +36,24 @@ export function useCurrentSubscription(enabled = true) {
   });
 }
 
+export function useSubscriptionInvoices(page = 1, pageSize = 10) {
+  return useQuery<BillingInvoiceListResponse, Error>({
+    queryKey: [...BILLING_SUBSCRIPTION_QUERY_KEY, 'invoices', page, pageSize],
+    queryFn: () => billingService.getSubscriptionInvoices({ page, pageSize }),
+    staleTime: 1000 * 30,
+    placeholderData: (previousData) => previousData,
+  });
+}
+
+export function useSubscriptionInvoice(invoiceId: number, enabled = true) {
+  return useQuery<BillingInvoice, Error>({
+    queryKey: [...BILLING_SUBSCRIPTION_QUERY_KEY, 'invoice', invoiceId],
+    queryFn: () => billingService.getSubscriptionInvoice(invoiceId),
+    enabled: enabled && Number.isInteger(invoiceId) && invoiceId > 0,
+    staleTime: 1000 * 30,
+  });
+}
+
 export function useSubscriptionStatusSummary(organizationId?: number, enabled = true) {
   return useQuery<SubscriptionStatusSummary | null, Error>({
     queryKey: [...BILLING_QUERY_KEY, 'subscription-status-summary', organizationId ?? 'none'],
@@ -55,6 +75,22 @@ export function useCreateSubscriptionCheckout() {
     },
     onError: (error: any) => {
       toast.error(error.response?.data?.message || 'Impossible de démarrer le paiement.');
+    },
+  });
+}
+
+export function useReplacePastDueRenewal() {
+  const queryClient = useQueryClient();
+
+  return useMutation<SubscriptionPaymentResponse, Error, { payload: CreateSubscriptionPaymentPayload; idempotencyKey?: string }>({
+    mutationFn: ({ payload, idempotencyKey }) =>
+      billingService.replacePastDueRenewal(payload, idempotencyKey),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: BILLING_QUERY_KEY });
+      toast.success('La formule de renouvellement a été prise en compte.');
+    },
+    onError: (error: any) => {
+      toast.error(error.response?.data?.message || 'Impossible de remplacer la facture de renouvellement.');
     },
   });
 }

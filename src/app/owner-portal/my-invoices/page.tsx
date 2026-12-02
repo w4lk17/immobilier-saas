@@ -23,11 +23,12 @@ import type { InvoiceWithRelations, InvoiceLine } from '@/types';
 type StatusFilter = 'ALL' | InvoiceStatus;
 const PAGE_SIZE = 10;
 
-const statusVariant: Record<InvoiceStatus, 'success' | 'outline' | 'warning' | 'destructive'> = {
+const statusVariant: Record<InvoiceStatus, 'success' | 'outline' | 'warning' | 'destructive' | 'secondary'> = {
   [InvoiceStatus.PAID]: 'success',
   [InvoiceStatus.PENDING]: 'outline',
   [InvoiceStatus.PARTIAL]: 'warning',
   [InvoiceStatus.OVERDUE]: 'destructive',
+  [InvoiceStatus.CANCELLED]: 'secondary',
 };
 
 function amount(value: number | string | null | undefined): number {

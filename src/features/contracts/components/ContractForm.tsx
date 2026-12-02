@@ -58,9 +58,8 @@ function parsePositiveInt(value: string | null): number | null {
 	return Number.isInteger(parsed) && parsed > 0 ? parsed : null;
 }
 
-function toNumberValue(value: string | number | undefined): number | undefined {
-	if (typeof value === "number") return value;
-	if (!value) return undefined;
+function toNumberValue(value: string | number | null | undefined): number | undefined {
+	if (value === null || value === undefined || value === "") return undefined;
 	const parsed = Number(value);
 	return Number.isFinite(parsed) ? parsed : undefined;
 }
@@ -87,8 +86,8 @@ function getContractDefaultValues(
 			managerId: initialData.managerId ?? null,
 			rentDeposit: initialData.rentDeposit ?? undefined,
 			rentAdvance: initialData.rentAdvance ?? undefined,
-			chargesAmount: initialData.chargesAmount ?? undefined,
-			rentAmount: initialData.rentAmount ?? undefined,
+			chargesAmount: toNumberValue(initialData.chargesAmount),
+			rentAmount: toNumberValue(initialData.rentAmount),
 			startDate: initialData.startDate ? formatDateForForm(initialData.startDate) ?? "" : "",
 			endDate: initialData.endDate ? formatDateForForm(initialData.endDate) ?? null : null,
 			dayAddToPaymentDay: initialData.dayAddToPaymentDay ?? 5,
@@ -96,8 +95,8 @@ function getContractDefaultValues(
 			leaseType: initialData.leaseType ?? undefined,
 			status: initialData.status ?? ContractStatus.PENDING,
 			pdfUrl: initialData.pdfUrl ?? undefined,
-			depositAmount: initialData.depositAmount ?? null,
-			advanceAmount: initialData.advanceAmount ?? null,
+			depositAmount: initialData.depositAmount == null ? null : toNumberValue(initialData.depositAmount) ?? null,
+			advanceAmount: initialData.advanceAmount == null ? null : toNumberValue(initialData.advanceAmount) ?? null,
 		};
 	}
 	return {
@@ -341,11 +340,11 @@ export function ContractForm(props: ContractFormProps) {
 													field.onChange(rentalId);
 													const rental = rentalOptions.find((item) => item.id === rentalId);
 
-													form.setValue("rentAmount", rental?.rentalValue, {
+													form.setValue("rentAmount", toNumberValue(rental?.rentalValue), {
 														shouldValidate: true,
 														shouldDirty: true,
 													});
-													form.setValue("chargesAmount", rental?.charges, {
+													form.setValue("chargesAmount", toNumberValue(rental?.charges), {
 														shouldValidate: true,
 														shouldDirty: true,
 													});

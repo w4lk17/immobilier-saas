@@ -111,7 +111,7 @@ export function RentalDetailsModal({ rental, isOpen, onOpenChange }: RentalDetai
 								<div>
 									<span className="block text-muted-foreground text-xs">Loyer Hors Charges</span>
 									<span className="font-semibold text-emerald-600">
-										{formatCurrency(rental.rentalValue)}
+										{formatCurrency(Number(rental.rentalValue))}
 									</span>
 								</div>
 							</div>
@@ -120,7 +120,7 @@ export function RentalDetailsModal({ rental, isOpen, onOpenChange }: RentalDetai
 								<div>
 									<span className="block text-muted-foreground text-xs">Charges</span>
 									<span className="font-semibold text-slate-600">
-										{formatCurrency(rental.charges || 0)}
+										{formatCurrency(Number(rental.charges ?? 0))}
 									</span>
 								</div>
 							</div>

@@ -1,12 +1,12 @@
 
 import api from '@/lib/api';
 import { ExpenseFormData, ExpenseUpdateFormData } from '../schemas/expenseSchemas';
-import { FrontendExpense, ExpenseWithRelations } from '@/types';
+import type { Expense, ExpenseWithRelations } from '@/types';
 
 const expensesService = {
 	// Basic list (minimal data)
-	async getAll(): Promise<FrontendExpense[]> {
-		const response = await api.get<FrontendExpense[]>('/expenses');
+	async getAll(): Promise<Expense[]> {
+		const response = await api.get<Expense[]>('/expenses');
 		return response.data;
 	},
 
@@ -17,8 +17,8 @@ const expensesService = {
 	},
 
 	// Single record (basic)
-	async getById(id: number): Promise<FrontendExpense> {
-		const response = await api.get<FrontendExpense>(`/expenses/${id}`);
+	async getById(id: number): Promise<Expense> {
+		const response = await api.get<Expense>(`/expenses/${id}`);
 		return response.data;
 	},
 

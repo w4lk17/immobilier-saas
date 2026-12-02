@@ -1,5 +1,10 @@
 import { redirect } from "next/navigation";
 
-export default function RentalEditRedirect({ params }: { params: { id: string } }) {
-	redirect(`/admin/rentals/${params.id}/edit`);
+export default async function RentalEditRedirect({
+	params,
+}: {
+	params: Promise<{ id: string }>;
+}) {
+	const { id } = await params;
+	redirect(`/admin/rentals/${id}/edit`);
 }

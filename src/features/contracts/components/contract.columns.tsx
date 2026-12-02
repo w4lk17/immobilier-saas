@@ -212,7 +212,7 @@ export const contractColumns: ColumnDef<ContractWithRelations>[] = [
 		cell: ({ row }) => {
 			const amount = row.original.rentAmount;
 			return amount != null
-				? formatCurrency(amount)
+				? formatCurrency(Number(amount))
 				: '-';
 		},
 		enableSorting: false,

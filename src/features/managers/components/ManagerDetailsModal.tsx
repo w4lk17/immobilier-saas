@@ -82,7 +82,7 @@ export function ManagerDetailsModal({ manager, isOpen, onOpenChange }: ManagerDe
 					<div className="flex items-center">
 						<Phone className="mr-3 h-4 w-4 text-muted-foreground" />
 						<span className="font-medium">Téléphone :</span>
-						<span className="ml-2 text-muted-foreground">{manager.phoneNumber || 'N/A'}</span>
+						<span className="ml-2 text-muted-foreground">{manager.user?.phoneNumber || 'N/A'}</span>
 					</div>
 					<div className="flex items-center">
 						<UserCog className="mr-3 h-4 w-4 text-muted-foreground" />

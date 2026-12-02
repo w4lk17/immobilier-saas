@@ -53,6 +53,8 @@ const statusClasses: Record<InvoiceStatus, string> = {
     "border-orange-200 bg-orange-50 text-orange-700",
   [InvoiceStatus.OVERDUE]:
     "border-red-200 bg-red-50 text-red-700",
+  [InvoiceStatus.CANCELLED]:
+    "border-slate-200 bg-slate-50 text-slate-600",
 };
 
 function statusMatchesFilter(status: InvoiceStatus, filter: FilterKey): boolean {

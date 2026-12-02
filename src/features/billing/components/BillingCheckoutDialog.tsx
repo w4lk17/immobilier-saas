@@ -10,7 +10,7 @@ import { formatCurrency } from '@/lib/utils';
 import { BillingInterval, PaymentMethodType, PaymentProvider } from '@/types/enums';
 import { intervalLabels, paymentMethodLabels, paymentProviderLabels } from '../lib/billingLabels';
 import { BillingPlan, BillingPlanPrice, BillingSubscription } from '../types/billing';
-import { useCreateSubscriptionCheckout, useUpgradeSubscription } from '../hooks/useBilling.hooks';
+import { useCreateSubscriptionCheckout, useReplacePastDueRenewal, useUpgradeSubscription } from '../hooks/useBilling.hooks';
 
 const provider = (process.env.NEXT_PUBLIC_PAYMENT_PROVIDER || 'MOCK') as PaymentProvider;
 
@@ -43,15 +43,18 @@ export function BillingCheckoutDialog({
   plan,
   price,
   subscription,
+  replacePendingRenewal = false,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   plan: BillingPlan;
   price: BillingPlanPrice;
   subscription: BillingSubscription | null;
+  replacePendingRenewal?: boolean;
 }) {
   const checkout = useCreateSubscriptionCheckout();
   const upgrade = useUpgradeSubscription();
+  const replaceRenewal = useReplacePastDueRenewal();
   const router = useRouter();
   const methods = useMemo(() => methodsForProvider(provider), []);
   const [method, setMethod] = useState<PaymentMethodType>(methods[0]);
@@ -85,9 +88,12 @@ export function BillingCheckoutDialog({
         ...(provider === PaymentProvider.PI_SPI ? { payerAlias: payerAlias.trim() } : {}),
       };
 
+      const idempotencyKey = makeIdempotencyKey();
       const response = isUpgrade
-        ? await upgrade.mutateAsync({ payload, idempotencyKey: makeIdempotencyKey() })
-        : await checkout.mutateAsync({ payload, idempotencyKey: makeIdempotencyKey() });
+        ? await upgrade.mutateAsync({ payload, idempotencyKey })
+        : replacePendingRenewal
+          ? await replaceRenewal.mutateAsync({ payload, idempotencyKey })
+          : await checkout.mutateAsync({ payload, idempotencyKey });
 
       onOpenChange(false);
       router.push(`/billing/payment/${response.payment.id}`);
@@ -112,9 +118,17 @@ export function BillingCheckoutDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>{isUpgrade ? `Passer au plan ${plan.name}` : `Souscrire au plan ${plan.name}`}</DialogTitle>
+          <DialogTitle>
+            {isUpgrade
+              ? `Passer au plan ${plan.name}`
+              : replacePendingRenewal
+                ? `Choisir la formule ${plan.name}`
+                : `Souscrire au plan ${plan.name}`}
+          </DialogTitle>
           <DialogDescription>
-            Confirmez votre offre, choisissez le moyen de paiement, puis poursuivez vers le suivi de la transaction.
+            {replacePendingRenewal
+              ? 'Votre facture de renouvellement sera conservée si elle correspond déjà à cette formule ; sinon elle sera annulée et remplacée. Votre accès sera réactivé après confirmation du paiement.'
+              : 'Confirmez votre offre, choisissez le moyen de paiement, puis poursuivez vers le suivi de la transaction.'}
           </DialogDescription>
         </DialogHeader>
 
@@ -203,7 +217,7 @@ export function BillingCheckoutDialog({
           </Button>
           <Button onClick={runPayment} disabled={isProcessing || (provider === PaymentProvider.PI_SPI && !payerAlias.trim())}>
             {isProcessing && <Loader2 className="size-4 animate-spin" />}
-            {isProcessing ? 'Initialisation…' : isUpgrade ? 'Continuer vers le paiement' : 'Souscrire et payer'}
+            {isProcessing ? 'Initialisation…' : isUpgrade ? 'Continuer vers le paiement' : replacePendingRenewal ? 'Confirmer la formule et payer' : 'Souscrire et payer'}
           </Button>
         </DialogFooter>
       </DialogContent>

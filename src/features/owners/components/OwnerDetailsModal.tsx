@@ -14,13 +14,13 @@ import {
 	DialogClose,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { FrontendOwner } from "@/types";
+import type { FrontendOwner } from "@/features/owners/types";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 // import jsPDF from 'jspdf'; // Pour l'export PDF
 // import autoTable from 'jspdf-autotable'; // Pour les tables dans PDF
 
 interface OwnnerDetailsModalProps {
-	owner: FrontendOwner| null;
+	owner: FrontendOwner | null;
 	isOpen: boolean;
 	onOpenChange: (isOpen: boolean) => void;
 }

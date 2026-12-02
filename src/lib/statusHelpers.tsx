@@ -51,6 +51,7 @@ function getInvoiceStatusBadge(status: string) {
 		PENDING: "warning",
 		PARTIAL: "outline",
 		OVERDUE: "destructive",
+		CANCELLED: "secondary",
 	};
 
 	const variant = variants[status] || "secondary";

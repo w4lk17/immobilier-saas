@@ -47,7 +47,7 @@ export function ExpenseForm({
 		defaultValues: isEditMode && initialData ? {
 			// Pour la mise à jour, userId n'est généralement pas modifié via ce formulaire
 			// On se base sur expenseUpdateSchema qui rend les champs optionnels
-			amount: initialData.amount,
+			amount: Number(initialData.amount),
 			description: initialData.description || '',
 			date: new Date(initialData.date),
 			type: initialData.type,

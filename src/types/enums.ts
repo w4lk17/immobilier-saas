@@ -80,6 +80,7 @@ export enum InvoiceStatus {
 	PAID = 'PAID',
 	PARTIAL = 'PARTIAL',
 	OVERDUE = 'OVERDUE',
+	CANCELLED = 'CANCELLED',
 }
 
 export enum PaymentProvider {
