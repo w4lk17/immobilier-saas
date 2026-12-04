@@ -1,260 +1,171 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { ArrowRight, Building2, Mail, Menu, X } from 'lucide-react';
+
 import { Button } from '@/components/ui/button';
-import {
-	Building,
-	Menu,
-	X,
-	Mail,
-	Phone,
-	MapPin,
-	LayoutDashboard,
-	User,
-	ArrowRight,
-} from 'lucide-react';
 import { ModeSwitcher } from '@/components/shared/ModeSwitcher';
 import { UserDropdown } from '@/components/shared/UserDropdown';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import { getRoleRedirectPath } from '@/lib/authUtils';
 
+const supportEmail = process.env.NEXT_PUBLIC_SUPPORT_EMAIL?.trim();
 
-interface PublicNavItem {
-	label: string;
-	href: string;
-}
-
-const publicNavItems: PublicNavItem[] = [
-	{ label: "Comment ça marche ?", href: "#how" },
-	{ label: "Fonctionnalités", href: "#fonctionnalités" },
-	{ label: "Tarifs", href: "#tarifs" },
+const publicNavItems = [
+	{ label: 'Fonctionnalités', href: '/#fonctionnalites' },
+	{ label: 'Comment ça marche', href: '/#comment-ca-marche' },
+	{ label: 'Tarifs', href: '/#tarifs' },
+	{ label: 'FAQ', href: '/#faq' },
 ];
 
-// Navigation Header
 function LandingHeader() {
 	const [isScrolled, setIsScrolled] = useState(false);
 	const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 	const { user, isAuthenticated } = useAuth();
-
-	// Get the appropriate dashboard path based on user role
 	const dashboardPath = isAuthenticated ? getRoleRedirectPath(user) : '/login';
 
 	useEffect(() => {
-		const handleScroll = () => setIsScrolled(window.scrollY > 20);
-		window.addEventListener('scroll', handleScroll);
+		const handleScroll = () => setIsScrolled(window.scrollY > 12);
+		handleScroll();
+		window.addEventListener('scroll', handleScroll, { passive: true });
 		return () => window.removeEventListener('scroll', handleScroll);
 	}, []);
 
+	const closeMobileMenu = () => setIsMobileMenuOpen(false);
+
 	return (
-		<header
-			className={`sticky top-0 z-50 w-full transition-all duration-300 ${isScrolled
-				? 'bg-background/95 backdrop-blur-xl border-b border-border shadow-lg'
-				: 'bg-transparent'
-				}`}
-		>
-			<div className="container mx-auto px-4 md:px-6 flex h-16 items-center justify-between">
-				<Link href="/" className="flex items-center space-x-3 group">
-					<div className="relative">
-						<div className="absolute inset-0 bg-primary/20 blur-lg rounded-full group-hover:bg-primary/30 transition-all duration-300" />
-						<Building className="h-8 w-8 text-primary relative z-10" />
-					</div>
-					<span className="text-xl font-bold text-foreground tracking-tight">Hofeti</span>
+		<header className={`sticky top-0 z-50 border-b transition-colors ${isScrolled ? 'border-border bg-background/95 shadow-sm backdrop-blur-xl' : 'border-transparent bg-background/90 backdrop-blur-md'}`}>
+			<div className="container mx-auto flex h-16 items-center justify-between px-4 md:px-6">
+				<Link href="/" className="flex shrink-0 items-center gap-3" aria-label="Hofeti — accueil">
+					<span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm"><Building2 className="h-5 w-5" /></span>
+					<span className="leading-tight">
+						<span className="block text-lg font-bold tracking-tight">Hofeti</span>
+						<span className="block text-[10px] text-muted-foreground">Gestion locative</span>
+					</span>
 				</Link>
 
-				<nav className="hidden lg:flex items-center space-x-8">
+				<nav className="hidden items-center gap-7 lg:flex" aria-label="Navigation principale">
 					{publicNavItems.map((item) => (
-						<Link
-							key={item.label}
-							href={item.href}
-							className="text-sm font-medium text-muted-foreground hover:text-primary transition-colors relative group"
-						>
+						<Link key={item.href} href={item.href} className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground">
 							{item.label}
-							<span className="absolute -bottom-1 left-0 w-0 h-0.5 bg-primary group-hover:w-full transition-all duration-300" />
 						</Link>
 					))}
 				</nav>
 
-				<div className="flex items-center space-x-4">
+				<div className="hidden items-center gap-3 sm:flex">
 					<ModeSwitcher />
-					<div className="hidden sm:flex items-center space-x-3">
-						{isAuthenticated ? (
-							<>
-								<Button asChild className="font-semibold px-6 shadow-lg shadow-primary/20 hover:shadow-primary/40 transition-all">
-									<Link href={dashboardPath}>
-										Tableau de Bord
-									</Link>
-								</Button>
-								<UserDropdown />
-							</>
-						) : (
-							<>
-								<Button variant="ghost" asChild>
-									<Link href="/login">Connexion</Link>
-								</Button>
-								<Button asChild className="font-semibold px-6 shadow-lg shadow-primary/20 hover:shadow-primary/40 transition-all">
-									<Link href="/register">
-										Commencer
-										<ArrowRight className="ml-2 h-5 w-5 group-hover:translate-x-1 transition-transform" />
-									</Link>
-								</Button>
-							</>
-						)}
-					</div>
+					{isAuthenticated ? (
+						<>
+							<Button asChild size="sm"><Link href={dashboardPath}>Mon espace <ArrowRight className="ml-2 h-4 w-4" /></Link></Button>
+							<UserDropdown />
+						</>
+					) : (
+						<>
+							<Button variant="ghost" size="sm" asChild><Link href="/login">Connexion</Link></Button>
+							<Button size="sm" asChild><Link href="/register">Essayer Hofeti <ArrowRight className="ml-2 h-4 w-4" /></Link></Button>
+						</>
+					)}
+				</div>
+
+				<div className="flex items-center gap-2 sm:hidden">
+					<ModeSwitcher />
 					<button
-						className="lg:hidden text-foreground hover:text-primary p-2"
-						onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+						type="button"
+						aria-label={isMobileMenuOpen ? 'Fermer le menu' : 'Ouvrir le menu'}
+						aria-expanded={isMobileMenuOpen}
+						onClick={() => setIsMobileMenuOpen((open) => !open)}
+						className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-border text-foreground"
 					>
-						{isMobileMenuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
+						{isMobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
 					</button>
 				</div>
 			</div>
 
-			{/* Mobile Menu */}
 			{isMobileMenuOpen && (
-				<div className="lg:hidden bg-background/98 backdrop-blur-xl border-t border-border">
-					<nav className="container mx-auto px-4 py-6 flex flex-col space-y-4">
+				<div className="border-t border-border bg-background px-4 pb-5 pt-3 shadow-lg sm:hidden">
+					<nav className="flex flex-col" aria-label="Navigation mobile">
 						{publicNavItems.map((item) => (
-							<Link
-								key={item.label}
-								href={item.href}
-								className="text-lg font-medium text-foreground hover:text-primary transition-colors py-2"
-								onClick={() => setIsMobileMenuOpen(false)}
-							>
+							<Link key={item.href} href={item.href} onClick={closeMobileMenu} className="rounded-lg px-3 py-3 text-sm font-medium text-foreground hover:bg-secondary">
 								{item.label}
 							</Link>
 						))}
-						<div className="flex flex-col space-y-3 pt-4 border-t border-border">
-							{isAuthenticated ? (
-								<>
-									<Button variant="outline" asChild>
-										<Link href="/profile">
-											<User className="h-4 w-4 mr-2" />
-											{user?.firstName || 'Mon Compte'}
-										</Link>
-									</Button>
-									<Button asChild className="font-semibold">
-										<Link href={dashboardPath}>
-											Tableau de Bord
-										</Link>
-									</Button>
-								</>
-							) : (
-								<>
-									<Button variant="outline" asChild>
-										<Link href="/login">Connexion</Link>
-									</Button>
-									<Button asChild className="font-semibold">
-										<Link href="/login">
-											Commencer
-											<ArrowRight className="ml-2 h-5 w-5 group-hover:translate-x-1 transition-transform" />
-										</Link>
-									</Button>
-								</>
-							)}
-						</div>
 					</nav>
+					<div className="mt-3 grid grid-cols-2 gap-2 border-t border-border pt-4">
+						{isAuthenticated ? (
+							<Button asChild className="col-span-2"><Link href={dashboardPath} onClick={closeMobileMenu}>Mon espace</Link></Button>
+						) : (
+							<>
+								<Button variant="outline" asChild><Link href="/login" onClick={closeMobileMenu}>Connexion</Link></Button>
+								<Button asChild><Link href="/register" onClick={closeMobileMenu}>Commencer</Link></Button>
+							</>
+						)}
+					</div>
 				</div>
 			)}
 		</header>
 	);
 }
 
-// Footer Component
 function LandingFooter() {
 	return (
-		<footer className="bg-secondary/30 border-t border-border">
-			<div className="container mx-auto px-4 md:px-6 py-12 md:py-16">
-				<div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 mb-12">
-					<div>
-						<Link href="/" className="flex items-center space-x-3 mb-6">
-							<Building className="h-7 w-7 text-primary" />
-							<span className="text-lg font-bold text-foreground">Hofeti</span>
+		<footer className="border-t border-border bg-secondary/30">
+			<div className="container mx-auto px-4 py-12 md:px-6">
+				<div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
+					<div className="max-w-sm">
+						<Link href="/" className="inline-flex items-center gap-3">
+							<span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-primary-foreground"><Building2 className="h-5 w-5" /></span>
+							<span className="text-lg font-bold">Hofeti</span>
 						</Link>
-						<p className="text-muted-foreground text-sm leading-relaxed mb-6">
-						Simplifiez vos opérations de gestion locative avec notre plateforme de gestion des loyers 
-							tout-en-un de confiance par des professionnels du secteur.
+						<p className="mt-4 text-sm leading-6 text-muted-foreground">
+							Les outils essentiels pour organiser les biens, les contrats, les locataires, les factures et le suivi des paiements locatifs.
 						</p>
 					</div>
 
 					<div>
-						<h4 className="text-foreground font-semibold mb-4">Liens rapides</h4>
-						<ul className="space-y-3">
-							{['Fonctionnalités', 'Tarifs'].map((item) => (
-								<li key={item}>
-									<Link href="#" className="text-muted-foreground hover:text-primary text-sm transition-colors">
-										{item}
-									</Link>
-								</li>
-							))}
+						<h2 className="text-sm font-semibold">Découvrir</h2>
+						<ul className="mt-4 space-y-3 text-sm text-muted-foreground">
+							<li><Link href="/#fonctionnalites" className="hover:text-foreground">Fonctionnalités</Link></li>
+							<li><Link href="/#comment-ca-marche" className="hover:text-foreground">Comment ça marche</Link></li>
+							<li><Link href="/#tarifs" className="hover:text-foreground">Tarifs</Link></li>
+							<li><Link href="/#faq" className="hover:text-foreground">Questions fréquentes</Link></li>
 						</ul>
 					</div>
 
 					<div>
-						<h4 className="text-foreground font-semibold mb-4">Entreprise</h4>
-						<ul className="space-y-3">
-							{['À Propos', 'Contact'].map((item) => (
-								<li key={item}>
-									<Link href="#" className="text-muted-foreground hover:text-primary text-sm transition-colors">
-										{item}
-									</Link>
-								</li>
-							))}
+						<h2 className="text-sm font-semibold">Informations</h2>
+						<ul className="mt-4 space-y-3 text-sm text-muted-foreground">
+							<li><Link href="/#a-propos" className="hover:text-foreground">À propos de Hofeti</Link></li>
+							<li><Link href="/politique-de-confidentialite" className="hover:text-foreground">Confidentialité</Link></li>
+							<li><Link href="/conditions-utilisation" className="hover:text-foreground">Conditions d’utilisation</Link></li>
+							<li><Link href="/politique-cookies" className="hover:text-foreground">Politique de cookies</Link></li>
 						</ul>
 					</div>
 
 					<div>
-						<h4 className="text-foreground font-semibold mb-4">Contact</h4>
-						<ul className="space-y-3">
-							<li className="flex items-center space-x-3 text-muted-foreground text-sm">
-								<Mail className="h-4 w-4 text-primary" />
-								<span>support@Hofeti.com</span>
-							</li>
-							<li className="flex items-center space-x-3 text-muted-foreground text-sm">
-								<Phone className="h-4 w-4 text-primary" />
-								<span>+228 90 00 00 00</span>
-							</li>
-							<li className="flex items-center space-x-3 text-muted-foreground text-sm">
-								<MapPin className="h-4 w-4 text-primary" />
-								<span>Lomé, Togo</span>
-							</li>
-						</ul>
+						<h2 className="text-sm font-semibold">Contact</h2>
+						<div className="mt-4 flex items-start gap-2 text-sm text-muted-foreground">
+							<Mail className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+							{supportEmail ? <a href={`mailto:${supportEmail}`} className="break-all hover:text-foreground">{supportEmail}</a> : <span>Adresse e-mail à compléter avant publication.</span>}
+						</div>
+						<p className="mt-3 text-xs leading-5 text-muted-foreground">Les coordonnées juridiques de l’éditeur doivent être renseignées dans les documents légaux avant la mise en production.</p>
 					</div>
 				</div>
 
-				<div className="pt-8 border-t border-border flex flex-col md:flex-row justify-between items-center space-y-4 md:space-y-0">
-					<p className="text-muted-foreground text-sm">
-						© {new Date().getFullYear()} Hofeti. Tous droits réservés.
-					</p>
-					<div className="flex space-x-6">
-						{['Politique de Confidentialité', 'Conditions d\'Utilisation', 'Politique de Cookies'].map((item) => (
-							<Link key={item} href="#" className="text-muted-foreground hover:text-primary text-sm transition-colors">
-								{item}
-							</Link>
-						))}
-					</div>
+				<div className="mt-10 flex flex-col gap-3 border-t border-border pt-6 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
+					<p>© {new Date().getFullYear()} Hofeti. Tous droits réservés.</p>
+					<p>Gestion locative — Togo et espace francophone.</p>
 				</div>
 			</div>
 		</footer>
 	);
 }
 
-export default function PublicLayout({
-	children,
-}: {
-	children: React.ReactNode;
-}) {
+export default function PublicLayout({ children }: { children: React.ReactNode }) {
 	return (
 		<div className="flex min-h-screen flex-col bg-background text-foreground">
-			{/* Header with navigation */}
 			<LandingHeader />
-
-			{/* Main content */}
-			<main className="flex-1">
-				{children}
-			</main>
-
-			{/* Footer */}
+			<main className="flex-1">{children}</main>
 			<LandingFooter />
 		</div>
 	);

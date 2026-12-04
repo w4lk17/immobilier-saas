@@ -53,6 +53,31 @@ export default function BillingSettingsPage() {
   const isLoading = isSubscriptionLoading || isPlansLoading;
   const invoiceTotalPages = invoiceHistory?.totalPages ?? 1;
 
+  // Default to the exact billing interval attached to the current subscription.
+  // An explicit choice from the public pricing cards takes precedence.
+  useEffect(() => {
+    if (isSubscriptionLoading) return;
+
+    const requestedInterval = typeof window !== 'undefined'
+      ? new URLSearchParams(window.location.search).get('billingInterval')
+      : null;
+    const isValidInterval = (value: string | null | undefined): value is BillingInterval =>
+      value === BillingInterval.MONTHLY || value === BillingInterval.YEARLY;
+
+    if (isValidInterval(requestedInterval)) {
+      setInterval(requestedInterval);
+      return;
+    }
+
+    const currentInterval = subscription?.planPrice?.interval;
+    if (isValidInterval(currentInterval)) {
+      setInterval(currentInterval);
+      return;
+    }
+
+    setInterval(BillingInterval.MONTHLY);
+  }, [isSubscriptionLoading, subscription?.planPrice?.interval]);
+
   useEffect(() => {
     if (invoiceHistory && invoicePage > invoiceHistory.totalPages) {
       setInvoicePage(invoiceHistory.totalPages);
@@ -137,7 +162,7 @@ export default function BillingSettingsPage() {
         </Alert>
       )}
 
-      <section className="space-y-5">
+      <section id="plans" className="scroll-mt-24 space-y-5">
         <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <div>
             <h2 className="text-xl font-semibold">Plans & tarifs</h2>

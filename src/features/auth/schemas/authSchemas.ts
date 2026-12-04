@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { BillingInterval } from '@/types/enums';
 
 const phoneSchema = z.string().regex(/^\+[1-9]\d{7,14}$/, 'Saisissez un numéro valide.');
 
@@ -11,6 +12,10 @@ export const RegisterSchema = z.object({
   phone: phoneSchema,
   companyName: z.string().min(1, "Le nom de l'organisation est requis"),
   planSlug: z.string(),
+  billingInterval: z.nativeEnum(BillingInterval),
+  acceptLegalDocuments: z.boolean().refine((value) => value, {
+    message: 'Vous devez accepter les documents légaux pour créer votre compte.',
+  }),
 });
 export const VerifyPhoneSchema = z.object({ phone: phoneSchema, code: z.string().regex(/^\d{6}$/, 'Le code doit comporter 6 chiffres.') });
 export const ForgotPasswordSchema = z.object({ email: z.string().email('Adresse email invalide.') });

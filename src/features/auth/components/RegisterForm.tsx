@@ -8,6 +8,7 @@ import PhoneInput from 'react-phone-number-input';
 import 'react-phone-number-input/style.css';
 
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import {
   Form,
@@ -18,6 +19,8 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { RegisterCredentials, RegisterSchema } from '../schemas/authSchemas';
+import { BillingInterval } from '@/types/enums';
+import { useBillingPlans } from '@/features/billing/hooks/useBilling.hooks';
 import { useAuth } from '../hooks/useAuth';
 import { PasswordInput } from '@/components/shared/password-input';
 
@@ -25,6 +28,7 @@ export function RegisterForm() {
   const params = useSearchParams();
   const { register } = useAuth();
   const [error, setError] = useState<string | null>(null);
+  const { data: availablePlans, isLoading: isPlansLoading, isError: plansError } = useBillingPlans();
 
   const form = useForm<RegisterCredentials>({
     resolver: zodResolver(RegisterSchema),
@@ -36,12 +40,30 @@ export function RegisterForm() {
       phone: '',
       companyName: '',
       planSlug: params.get('plan') || 'basic',
+      billingInterval: params.get('billingInterval') === BillingInterval.YEARLY ? BillingInterval.YEARLY : BillingInterval.MONTHLY,
+      acceptLegalDocuments: false,
     },
   });
 
   useEffect(() => {
     form.setValue('planSlug', params.get('plan') || 'basic');
+    form.setValue('billingInterval', params.get('billingInterval') === BillingInterval.YEARLY ? BillingInterval.YEARLY : BillingInterval.MONTHLY);
   }, [form, params]);
+
+  const selectedPlanSlug = form.watch('planSlug');
+  const selectedBillingInterval = form.watch('billingInterval');
+  const selectedPlan = availablePlans?.find((plan) => plan.slug.toLowerCase() === selectedPlanSlug.toLowerCase());
+  const selectedPlanPrice = selectedPlan?.prices?.find(
+    (price) => price.active && price.interval === selectedBillingInterval && price.currency === 'XOF',
+  );
+  const canSubmitRegistration = Boolean(selectedPlanPrice) && !isPlansLoading && !plansError;
+
+  function formatSelectedPrice(amount: number | string, currency: string) {
+    const numericAmount = Number(amount);
+    if (!Number.isFinite(numericAmount)) return 'Tarif indisponible';
+    const formatted = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 }).format(numericAmount);
+    return `${formatted} ${currency === 'XOF' ? 'F CFA' : currency}`;
+  }
 
   async function onSubmit(data: RegisterCredentials) {
     setError(null);
@@ -65,6 +87,30 @@ export function RegisterForm() {
       </div>
       {error && (
         <p className="text-sm text-destructive">{error}</p>
+      )}
+      {selectedPlan && (
+        <div className="rounded-xl border border-primary/25 bg-primary/5 p-4" aria-live="polite">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Formule sélectionnée</p>
+              <p className="mt-1 font-semibold text-foreground">{selectedPlan.name}</p>
+              <p className="text-xs text-muted-foreground">Essai gratuit de 14 jours · {selectedBillingInterval === BillingInterval.YEARLY ? 'Facturation annuelle ensuite' : 'Facturation mensuelle ensuite'}</p>
+            </div>
+            <div className="text-right">
+              <p className="font-semibold text-foreground">
+                {selectedPlanPrice ? formatSelectedPrice(selectedPlanPrice.amount, selectedPlanPrice.currency) : 'Tarif indisponible'}
+              </p>
+              <p className="text-xs text-muted-foreground">/{selectedBillingInterval === BillingInterval.YEARLY ? 'an' : 'mois'} après l’essai</p>
+            </div>
+          </div>
+        </div>
+      )}
+      {!isPlansLoading && (!selectedPlan || !selectedPlanPrice) && (
+        <p className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive" role="alert">
+          {plansError
+            ? 'Impossible de vérifier les tarifs pour le moment. Actualisez la page avant de créer votre compte.'
+            : 'La formule ou la périodicité sélectionnée n’est plus disponible. Retournez aux tarifs pour choisir une offre active.'}
+        </p>
       )}
       <Form {...form}>
         <form
@@ -161,10 +207,41 @@ export function RegisterForm() {
               </FormItem>
             )}
           />
+          <FormField
+            control={form.control}
+            name="acceptLegalDocuments"
+            render={({ field }) => (
+              <FormItem className="rounded-lg border border-border bg-secondary/30 p-3">
+                <div className="flex items-start gap-3">
+                  <FormControl>
+                    <Checkbox
+                      id="accept-legal-documents"
+                      checked={field.value}
+                      onCheckedChange={(checked) => field.onChange(checked === true)}
+                      aria-invalid={Boolean(form.formState.errors.acceptLegalDocuments)}
+                      aria-describedby="legal-documents-description"
+                    />
+                  </FormControl>
+                  <div className="space-y-1">
+                    <label htmlFor="accept-legal-documents" className="cursor-pointer text-sm font-medium leading-5 text-foreground">
+                      J’accepte les conditions d’utilisation de Hofeti.
+                    </label>
+                    <p id="legal-documents-description" className="text-xs leading-5 text-muted-foreground">
+                      Je reconnais avoir pris connaissance de la <Link href="/politique-de-confidentialite" target="_blank" rel="noreferrer" className="font-medium text-primary underline underline-offset-2">politique de confidentialité</Link> et de la <Link href="/politique-cookies" target="_blank" rel="noreferrer" className="font-medium text-primary underline underline-offset-2">politique de cookies</Link>.
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      Consulter les <Link href="/conditions-utilisation" target="_blank" rel="noreferrer" className="font-medium text-primary underline underline-offset-2">conditions générales d’utilisation</Link>.
+                    </p>
+                  </div>
+                </div>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
           <Button
             type="submit"
             className="w-full"
-            disabled={form.formState.isSubmitting}
+            disabled={form.formState.isSubmitting || !canSubmitRegistration}
           >
             {form.formState.isSubmitting
               ? 'Inscription...'

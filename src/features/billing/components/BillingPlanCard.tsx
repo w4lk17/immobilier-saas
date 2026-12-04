@@ -156,7 +156,13 @@ export function BillingPlanCard({
           </div>
           <div className="flex flex-wrap justify-end gap-2">
             {isCurrent && (
-              <Badge variant="default">{isTrialCheckout ? 'Essai en cours' : 'Plan actuel'}</Badge>
+              <Badge variant="default">
+                {isTrialCheckout
+                  ? 'Essai en cours'
+                  : isSamePlanDifferentInterval && currentInterval
+                    ? `Plan actuel · ${currentInterval === BillingInterval.YEARLY ? 'annuel' : 'mensuel'}`
+                    : 'Plan actuel'}
+              </Badge>
             )}
             {isScheduledTarget && <Badge variant="secondary">Programmé</Badge>}
             {plan.slug.toLowerCase() === 'pro' && !isCurrent && !isScheduledTarget && <Badge variant="outline">Complet</Badge>}
